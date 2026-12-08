@@ -40,6 +40,54 @@ I tried to add as many options as I went along (all options are from the [Introd
 
 ## Usefull examples
 
+### Android progress notifications
+
+Use `data_progress` to send a whole-number percentage from 0 to 100. The
+script sends `progress_max: 100` automatically. Send updates with the same tag
+to replace the existing notification. Progress is Android-only; iOS receives
+the notification without progress data. If progress or removal is requested
+without an explicit non-empty `data_tag`, the script logs a warning and
+continues. Set a unique tag even when another option provides a default tag.
+
+```yaml
+action: script.notify_devices
+data:
+  notify_title: File transfer
+  notify_message: File transfer in progress
+  data_tag: file-transfer
+  data_progress: 50
+```
+
+To remove the bar while keeping the notification, send another notification
+with the same tag and `data_progress_remove: true` instead of `data_progress`.
+Invalid percentages or specifying both fields stop the script before any
+notifications are sent. For changing progress, send another update when the
+value changes; the bar does not update by itself.
+
+#### Testing in Developer Tools
+
+In **Developer Tools → Template**, copy the blueprint's `servicedata` template
+body (without its YAML indentation) and prepend test variables, for example:
+
+```jinja
+{% set manufacturer = "Google" %}
+{% set notify_message = "Progress test" %}
+{% set data_tag = "progress-test" %}
+{% set data_progress = 50 %}
+```
+
+Check that the resulting `data` contains `progress: 50` and
+`progress_max: 100`. Repeat with 0 and 100; remove the `data_progress` line and
+add `{% set data_progress_remove = true %}` to check for `progress: -1` without
+`progress_max`. Change `manufacturer` to `"Apple"` to verify that neither
+progress key is included. Removing both progress lines checks the old behavior.
+
+Template testing inspects the payload only. Test validation through a script
+run and its trace, including negative, over-100, fractional, nonnumeric and
+boolean values, and the combination of progress and remove. These must fail
+before notifying devices. Test visible replacement and removal on a selected
+Android device; verify a selected iOS device still gets a normal notification.
+
 ### Example 1: Send a persistent notification, that the user can’t remove
 ```
 service: script.notify_devices

@@ -1,5 +1,5 @@
 blueprint:
-  name: Notify Mobile App Devices (2025.10)
+  name: Notify Mobile App Devices (2026.12.07)
   domain: script
   homeassistant:
     min_version: 2024.10.0
@@ -23,7 +23,7 @@ blueprint:
           custom_value: true
           multiple: false
   description: |-
-    **Version: 2025.10**
+    **Version: 2026.12.07**
 
     ## Info ##
     **Struggling to make use of the notification options of the [Home Assistant Companion App](https://companion.home-assistant.io/) on your mobile device?**
@@ -49,7 +49,7 @@ blueprint:
     ## Examples ##
     ***
     ### Example 1 ###
-    Send a persistent notification, that the user can’t remove.
+    Send a persistent notification, that the user can't remove.
     ```
     action: script.notify_devices
     data:
@@ -158,12 +158,48 @@ blueprint:
           title: "Call - iOS only"
           uri: "tel:2125551212"
     ```
+    ### Example 5: Android progress ###
+    Send updates with the same tag to replace the notification. `data_progress`
+    is a whole-number percentage; the maximum is always 100.
+    ```
+    action: script.notify_devices
+    data:
+      notify_title: File transfer
+      notify_message: File transfer in progress
+      data_tag: file-transfer
+      data_progress: 50
+    ```
+    To remove the progress bar, send a notification with the same tag and
+    `data_progress_remove: true` instead of `data_progress`.
 
 mode: parallel
 max: 10
 icon: mdi:cellphone-message
 
 fields:
+  notify_title:
+    name: Notification title (Optional)
+    description: Notification title
+    required: false
+    example: Motion • Frontdoor
+    selector:
+      template:
+  data_subtitle:
+    name: Notification Subtitle / subject (Optional)
+    description: Subtitles and subjects are secondary headings
+    required: false
+    example: Subtitle goes here
+    selector:
+      text:
+        multiline: false
+        type: text
+  notify_message:
+    name: Notification message
+    description: Notification message
+    required: true
+    example: There is somebody at the door!
+    selector:
+      template:
   notify_devices:
     name: Device to notify
     description: Device needs to run the official Home Assistant app to receive notifications. If not specified, then all devices are used.
@@ -225,29 +261,24 @@ fields:
     example: "[255,0,0]"
     selector:
       color_rgb:
-  notify_title:
-    name: Notification title (Optional)
-    description: Notification title
+  data_progress:
+    name: Android Only - Notification progress (Optional)
+    description: Progress percentage from 0 to 100. Set a unique notification tag (data_tag) and reuse it for updates and removal; otherwise they may not target the existing notification.
     required: false
-    example: Motion • Frontdoor
+    example: "50"
     selector:
-      template:
-  data_subtitle:
-    name: Notification Subtitle / subject (Optional)
-    description: Subtitles and subjects are secondary headings
+      number:
+        min: 0
+        max: 100
+        step: 1
+        unit_of_measurement: "%"
+        mode: slider
+  data_progress_remove:
+    name: Android Only - Remove notification progress (Optional)
+    description: Remove the progress bar from the existing notification. Use the same notification tag (data_tag) as the original notification. Do not combine with a progress value.
     required: false
-    example: Subtitle goes here
     selector:
-      text:
-        multiline: false
-        type: text
-  notify_message:
-    name: Notification message
-    description: Notification message
-    required: true
-    example: There is somebody at the door!
-    selector:
-      template:
+      boolean:
   notify_tts:
     name: Android Only - Notify using TTS
     description: |-
@@ -354,6 +385,7 @@ fields:
           - motion
           - cover
           - fan
+          - notification-progress
         custom_value: true
         multiple: false
   data_tag_clear_notification:
@@ -963,6 +995,40 @@ fields:
     selector:
       object:
 sequence:
+  - if:
+      - condition: template
+        value_template: >-
+          {{ data_progress is defined and
+             (data_progress is boolean or not is_number(data_progress) or
+              data_progress | float(0) < 0 or data_progress | float(0) > 100 or
+              data_progress | float(0) != data_progress | int(0)) }}
+    then:
+      - stop: "data_progress must be a whole number between 0 and 100."
+        error: true
+  - if:
+      - condition: template
+        value_template: >-
+          {{ data_progress_remove is defined and data_progress_remove is not boolean }}
+    then:
+      - stop: "data_progress_remove must be a boolean."
+        error: true
+  - if:
+      - condition: template
+        value_template: >-
+          {{ data_progress is defined and data_progress_remove is defined and data_progress_remove == true }}
+    then:
+      - stop: "data_progress and data_progress_remove cannot be used together."
+        error: true
+  - if:
+      - condition: template
+        value_template: >-
+          {{ (data_progress is defined or (data_progress_remove is defined and data_progress_remove == true)) and
+             (data_tag is not defined or data_tag is not string or data_tag | trim | length == 0) }}
+    then:
+      - action: system_log.write
+        data:
+          level: warning
+          message: "Notify Mobile App Devices: Progress was requested without a non-empty data_tag. Set a unique tag and reuse it for updates and removal."
   - variables:
       debug: >
         {#- =============== -#}
@@ -1279,6 +1345,11 @@ sequence:
               {#- making sure that the value contains mdi: , otherwise skipping -#}
               {%- if manufacturer!="Apple" and data_notification_icon is defined and ([data_notification_icon]|select("search","mdi:")|list)|count==1 -%}
               {%- set ns.data=ns.data+[("notification_icon",data_notification_icon)] -%}
+              {%- endif -%}
+              {%- if manufacturer!="Apple" and data_progress_remove is defined and data_progress_remove == true -%}
+              {%- set ns.data=ns.data+[("progress",-1)] -%}
+              {%- elif manufacturer!="Apple" and data_progress is defined -%}
+              {%- set ns.data=ns.data+[("progress",data_progress|int),("progress_max",100)] -%}
               {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/notifications-basic#grouping -#}
               {%- if data_group is defined -%}
