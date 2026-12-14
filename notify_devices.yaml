@@ -1,5 +1,5 @@
 blueprint:
-  name: Notify Mobile App Devices (2026.12.07)
+  name: Notify Mobile App Devices (2026.12.14)
   domain: script
   homeassistant:
     min_version: 2024.10.0
@@ -23,7 +23,7 @@ blueprint:
           custom_value: true
           multiple: false
   description: |-
-    **Version: 2026.12.07**
+    **Version: 2026.12.14**
 
     ## Info ##
     **Struggling to make use of the notification options of the [Home Assistant Companion App](https://companion.home-assistant.io/) on your mobile device?**
@@ -171,6 +171,18 @@ blueprint:
     ```
     To remove the progress bar, send a notification with the same tag and
     `data_progress_remove: true` instead of `data_progress`.
+    ### Example 6: Live Activity / Live Update lifecycle ###
+    Start or update a live update with a matching tag. Reuse the tag for updates
+    and clear it with `data_tag_clear_notification: true`.
+    ```yaml
+    action: script.notify_devices
+    data:
+      notify_title: Washing Machine
+      notify_message: Cycle started
+      data_tag: washer_cycle
+      data_live_update: true
+    ```
+    Set `data_live_update: false` to send `live_update: false` with the existing tag.
 
 mode: parallel
 max: 10
@@ -388,6 +400,13 @@ fields:
           - notification-progress
         custom_value: true
         multiple: false
+  data_live_update:
+    name: Live Activity / Live Update (Optional)
+    description: true starts or updates a Live Activity/Live Update. false sends live_update false. Both require a valid notification tag (data_tag). Android true updates require a notification title.
+    required: false
+    example: true
+    selector:
+      boolean:
   data_tag_clear_notification:
     name: Remove Notifications
     description: |-
@@ -998,6 +1017,23 @@ sequence:
   - if:
       - condition: template
         value_template: >-
+          {{ data_live_update is defined and data_live_update is not boolean }}
+    then:
+      - stop: "data_live_update must be a boolean."
+        error: true
+  - if:
+      - condition: template
+        value_template: >-
+          {{ data_live_update is defined and data_live_update is boolean and
+             (data_tag is not defined or data_tag is not string or
+              data_tag | trim | length == 0 or data_tag | length > 64 or
+              data_tag | regex_replace('[A-Za-z0-9_-]', '') | length > 0) }}
+    then:
+      - stop: "data_live_update requires data_tag to contain only letters, numbers, hyphens or underscores and be at most 64 characters."
+        error: true
+  - if:
+      - condition: template
+        value_template: >-
           {{ data_progress is defined and
              (data_progress is boolean or not is_number(data_progress) or
               data_progress | float(0) < 0 or data_progress | float(0) > 100 or
@@ -1153,6 +1189,23 @@ sequence:
           {%- endif -%}
         {%- endif %}
         {{notify_devices}}
+      live_update_android_title_missing: >-
+        {%- set ns=namespace(missing=false) -%}
+        {%- if data_live_update is defined and data_live_update is boolean and bool(data_live_update,false)==true -%}
+        {%- for d in notify_devices -%}
+        {%- if device_attr(d,"manufacturer") != "Apple" and
+               (notify_title is not defined or notify_title is not string or notify_title | trim | length == 0) -%}
+        {%- set ns.missing=true -%}
+        {%- endif -%}
+        {%- endfor -%}
+        {%- endif -%}
+        {{ns.missing}}
+  - if:
+      - condition: template
+        value_template: "{{ live_update_android_title_missing == true }}"
+    then:
+      - stop: "Android Live Updates require a non-empty notify_title."
+        error: true
   - repeat:
       for_each: "{{notify_devices if notify_when_schedules_are_met==True else []}}"
       sequence:
@@ -1307,7 +1360,6 @@ sequence:
               {%- if notify_message is not defined -%}
               {%- set notify_message='The `notify_message` field was not defined. What have you forgotten this time 🙂?' -%}
               {%- endif -%}
-
               {#- https://companion.home-assistant.io/docs/notifications/notifications-basic/#android-auto-visibility-beta -#}
               {%- if manufacturer!="Apple" and notify_car_ui is defined and bool(notify_car_ui,false)==true and notify_message is defined and notify_message!='TTS' -%}
               {%- set ns.data=ns.data+[("car_ui",bool(notify_car_ui,false))] -%}
@@ -1358,6 +1410,9 @@ sequence:
               {#- https://companion.home-assistant.io/docs/notifications/notifications-basic#replacing -#}
               {%- if data_tag is defined -%}
               {%- set ns.data=ns.data+[("tag",data_tag)] -%}
+              {%- endif -%}
+              {%- if data_live_update is defined and data_live_update is boolean -%}
+              {%- set ns.data=ns.data+[("live_update",bool(data_live_update,false))] -%}
               {%- endif -%}
               {%- if data_tag_clear_notification is defined and bool(data_tag_clear_notification,false)==true -%}
               {%- set notify_message="clear_notification" -%}
