@@ -82,6 +82,36 @@ require Home Assistant Core 2026.7.0 or later, iOS 17.2 or later, and Android
 frequent starts and updates; trigger on meaningful state changes instead of
 polling or sub-minute updates.
 
+#### Live timers
+
+Set `data_chronometer_seconds` to a positive whole number of seconds to start a
+countdown in an iOS Live Activity or Android Live Update. The phone runs the
+timer without further pushes. Supplying the duration enables the timer; no
+separate toggle is needed.
+
+```yaml
+action: script.notify_devices
+data:
+  notify_title: Washing Machine
+  notify_message: Cycle in progress
+  data_tag: washer_cycle
+  data_live_update: true
+  data_chronometer_seconds: 2700
+```
+
+This sends numeric `when: 2700` with `chronometer: true` and
+`when_relative: true`. Sending the same duration in a later update sets the
+deadline relative to that update; use an absolute timestamp if updates need to
+keep a fixed deadline. Set `data_chronometer` to the reference date/time and
+`data_chronometer_enable: true` for an absolute timer. A past reference counts
+up; a future one counts down. The existing Android timer also works without
+`data_live_update`. Ordinary iOS notifications receive no timer fields.
+
+Do not supply both a duration and an absolute timestamp. Invalid duration
+values, conflicting inputs, and a duration without `data_live_update: true`
+stop the script before any notifications are sent. Clear the activity using
+the same tag without timer fields, as above.
+
 ### Android progress notifications
 
 Use `data_progress` to send a whole-number percentage from 0 to 100. The

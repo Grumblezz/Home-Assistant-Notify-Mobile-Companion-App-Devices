@@ -184,6 +184,11 @@ blueprint:
     ```
     Set `data_live_update: false` to send `live_update: false` with the existing tag.
 
+    Add `data_chronometer_seconds: 2700` for a 45-minute live countdown on
+    iOS or Android. For an absolute timer, use `data_chronometer` with
+    `data_chronometer_enable: true` instead. Ordinary iOS notifications do not
+    receive timer data.
+
 mode: parallel
 max: 10
 icon: mdi:cellphone-message
@@ -490,20 +495,31 @@ fields:
         step: 10
         mode: slider
   data_chronometer:
-    name: Android Only - The timestamp of the notification (Optional)
+    name: Android Notifications and iOS Live Activities - Absolute timestamp (Optional)
     example: '"{{now()+timedelta(minutes=1)}}"'
-    description: Shows a timestamp. Notification will not disappear when the timer reaches 0. Instead, it will continue decrementing into negative values.
+    description: Sets the Android notification timestamp. Enable the timer below to count from or to this time on Android or in an iOS Live Activity. Do not combine with data_chronometer_seconds.
     required: false
     selector:
       datetime:
   data_chronometer_enable:
-    name: Android Only - (when combined with data_chronometer) Enable the Notifications timer with a count up/down timer (Optional)
-    description: Show a count up/down timer. Notification will not disappear when the timer reaches 0. Instead, it will continue decrementing into negative values.
+    name: Android Notifications and iOS Live Activities - Enable absolute timer (Optional)
+    description: Show a count-up or countdown timer using data_chronometer. On iOS this requires data_live_update true.
     required: false
     example: >-
       true
     selector:
       boolean:
+  data_chronometer_seconds:
+    name: Live Activity / Live Update - Countdown duration (Optional)
+    description: Start a countdown from a positive whole number of seconds. Requires data_live_update true. Do not combine with data_chronometer.
+    required: false
+    example: 2700
+    selector:
+      number:
+        min: 1
+        step: 1
+        mode: box
+        unit_of_measurement: s
   data_critical:
     name: iOS Only - Critical notification? (Optional)
     description: Critical alerts always appear at the top of your lock screen above all other notifications, and play a sound even if Do Not Disturb is enabled or the iPhone is muted.
@@ -1014,47 +1030,79 @@ fields:
     selector:
       object:
 sequence:
-  - if:
-      - condition: template
-        value_template: >-
-          {{ data_live_update is defined and data_live_update is not boolean }}
-    then:
-      - stop: "data_live_update must be a boolean."
-        error: true
-  - if:
-      - condition: template
-        value_template: >-
-          {{ data_live_update is defined and data_live_update is boolean and
-             (data_tag is not defined or data_tag is not string or
-              data_tag | trim | length == 0 or data_tag | length > 64 or
-              data_tag | regex_replace('[A-Za-z0-9_-]', '') | length > 0) }}
-    then:
-      - stop: "data_live_update requires data_tag to contain only letters, numbers, hyphens or underscores and be at most 64 characters."
-        error: true
-  - if:
-      - condition: template
-        value_template: >-
-          {{ data_progress is defined and
-             (data_progress is boolean or not is_number(data_progress) or
-              data_progress | float(0) < 0 or data_progress | float(0) > 100 or
-              data_progress | float(0) != data_progress | int(0)) }}
-    then:
-      - stop: "data_progress must be a whole number between 0 and 100."
-        error: true
-  - if:
-      - condition: template
-        value_template: >-
-          {{ data_progress_remove is defined and data_progress_remove is not boolean }}
-    then:
-      - stop: "data_progress_remove must be a boolean."
-        error: true
-  - if:
-      - condition: template
-        value_template: >-
-          {{ data_progress is defined and data_progress_remove is defined and data_progress_remove == true }}
-    then:
-      - stop: "data_progress and data_progress_remove cannot be used together."
-        error: true
+  - alias: Validate notification inputs
+    parallel:
+      - alias: Validate Live Activity / Live Update
+        sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_live_update is defined and data_live_update is not boolean }}
+            then:
+              - stop: "data_live_update must be a boolean."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_live_update is defined and data_live_update is boolean and
+                     (data_tag is not defined or data_tag is not string or
+                      data_tag | trim | length == 0 or data_tag | length > 64 or
+                      data_tag | regex_replace('[A-Za-z0-9_-]', '') | length > 0) }}
+            then:
+              - stop: "data_live_update requires data_tag to contain only letters, numbers, hyphens or underscores and be at most 64 characters."
+                error: true
+      - alias: Validate timer
+        sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_chronometer_seconds is defined and
+                     (data_chronometer_seconds is boolean or not is_number(data_chronometer_seconds) or
+                      data_chronometer_seconds | float(0) < 1 or
+                      data_chronometer_seconds | float(0) != data_chronometer_seconds | int(0)) }}
+            then:
+              - stop: "data_chronometer_seconds must be a positive whole number of seconds."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_chronometer_seconds is defined and data_chronometer is defined }}
+            then:
+              - stop: "data_chronometer_seconds and data_chronometer cannot be used together."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_chronometer_seconds is defined and not (data_live_update is defined and data_live_update == true) }}
+            then:
+              - stop: "data_chronometer_seconds requires data_live_update: true."
+                error: true
+      - alias: Validate progress
+        sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_progress is defined and
+                     (data_progress is boolean or not is_number(data_progress) or
+                      data_progress | float(0) < 0 or data_progress | float(0) > 100 or
+                      data_progress | float(0) != data_progress | int(0)) }}
+            then:
+              - stop: "data_progress must be a whole number between 0 and 100."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_progress_remove is defined and data_progress_remove is not boolean }}
+            then:
+              - stop: "data_progress_remove must be a boolean."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_progress is defined and data_progress_remove is defined and data_progress_remove == true }}
+            then:
+              - stop: "data_progress and data_progress_remove cannot be used together."
+                error: true
   - if:
       - condition: template
         value_template: >-
@@ -1487,19 +1535,23 @@ sequence:
               {%- set ns.data=ns.data+[("url",data_clickaction_url)] -%}
               {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/notifications-basic#chronometer-notifications -#}
+              {%- set live_timer = data_live_update is defined and data_live_update == true and notify_message | lower != 'clear_notification' -%}
+              {%- set absolute_timer_enabled = data_chronometer_enable is defined and bool(data_chronometer_enable,false)==true -%}
               {#- Sometime the data_chronometer is set to data_chronometer="undefined 00:00:00". this will fix this issue -#}
-              {%- if manufacturer!="Apple" and data_chronometer is defined and data_chronometer!="undefined 00:00:00" and (as_timestamp(data_chronometer,default=0)|float()>0 or strptime(data_chronometer, 'undefined %H:%M:%S',default=0)!=0) -%}
+              {%- if data_chronometer_seconds is defined and live_timer -%}
+              {%- set ns.data=ns.data+[("chronometer",true),("when",data_chronometer_seconds|int),("when_relative",true)] -%}
+              {%- elif (manufacturer!="Apple" or (live_timer and absolute_timer_enabled)) and data_chronometer is defined and data_chronometer!="undefined 00:00:00" and (as_timestamp(data_chronometer,default=0)|float()>0 or strptime(data_chronometer, 'undefined %H:%M:%S',default=0)!=0) -%}
               {%- if strptime(data_chronometer, 'undefined %H:%M:%S',default=0)!=0 -%}
               {%- set when=as_timestamp(strptime(data_chronometer, 'undefined %H:%M:%S').replace(year=now().year,month=now().month,day=now().day))|float -%}
               {%- else -%}
               {%- set when=as_timestamp(data_chronometer,default=as_timestamp(now()))|float() -%}
               {%- endif -%}
 
-              {%- if data_chronometer_enable is defined and bool(data_chronometer_enable,false)==true -%}
+              {%- if absolute_timer_enabled -%}
               {%- set ns.data=ns.data+[("chronometer",true)] -%}
               {%- endif -%}
 
-              {%- set ns.data=ns.data+[("when",(when|int|string()))] -%}
+              {%- set ns.data=ns.data+[("when",when|int if manufacturer=="Apple" else when|int|string)] -%}
               {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/critical-notifications/#ios -#}
               {%- if manufacturer=="Apple" and data_critical is defined -%}
