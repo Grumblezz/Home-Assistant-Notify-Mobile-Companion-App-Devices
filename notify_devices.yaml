@@ -179,9 +179,27 @@ blueprint:
     data:
       notify_title: Washing Machine
       notify_message: Cycle started
+      data_critical_text: Washing
       data_tag: washer_cycle
       data_live_update: true
     ```
+    Send a follow-up with the same tag to update the status quietly:
+    ```yaml
+    action: script.notify_devices
+    data:
+      notify_title: Washing Machine
+      notify_message: Rinse cycle in progress
+      data_critical_text: Rinsing
+      data_tag: washer_cycle
+      data_live_update: true
+      data_silent: true
+      data_alert_once: true
+    ```
+    `data_silent` applies only to iOS Live Activities; `data_alert_once` applies
+    only to Android. Neither silences the initial alert. iOS may delay or batch
+    quiet updates. Live Activities require iOS/iPadOS 17.2+, Home Assistant Core
+    2026.7.0+, and app token sync. Android Live Updates require Android 16+.
+
     Set `data_live_update: false` to send `live_update: false` with the existing tag.
 
     Add `data_chronometer_seconds: 2700` for a 45-minute live countdown on
@@ -408,6 +426,20 @@ fields:
   data_live_update:
     name: Live Activity / Live Update (Optional)
     description: true starts or updates a Live Activity/Live Update. false sends live_update false. Both require a valid notification tag (data_tag). Android true updates require a notification title.
+    required: false
+    example: true
+    selector:
+      boolean:
+  data_critical_text:
+    name: Live Activity / Live Update - Status Text (Optional)
+    description: Short supplementary status for data_live_update true. On Android, a running timer replaces the status text in the status bar chip.
+    required: false
+    example: Rinsing
+    selector:
+      text:
+  data_silent:
+    name: iOS Live Activity - Quiet Updates (Optional)
+    description: Sends iOS Live Activity updates without sound. iOS may delay or batch them. Has no effect on the initial alert.
     required: false
     example: true
     selector:
@@ -1051,6 +1083,20 @@ sequence:
             then:
               - stop: "data_live_update requires data_tag to contain only letters, numbers, hyphens or underscores and be at most 64 characters."
                 error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_critical_text is defined and data_critical_text is not string }}
+            then:
+              - stop: "data_critical_text must be a string."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_silent is defined and data_silent is not boolean }}
+            then:
+              - stop: "data_silent must be a boolean."
+                error: true
       - alias: Validate timer
         sequence:
           - if:
@@ -1534,13 +1580,21 @@ sequence:
               ) -%}
               {%- set ns.data=ns.data+[("url",data_clickaction_url)] -%}
               {%- endif -%}
+              {%- set live_notification = data_live_update is defined and data_live_update == true and notify_message | lower != 'clear_notification' -%}
+              {%- if live_notification and notify_message not in ['TTS','remove_channel'] -%}
+              {%- if data_critical_text is defined -%}
+              {%- set ns.data=ns.data+[("critical_text",data_critical_text)] -%}
+              {%- endif -%}
+              {%- if manufacturer=="Apple" and data_silent is defined and data_silent == true -%}
+              {%- set ns.data=ns.data+[("silent",true)] -%}
+              {%- endif -%}
+              {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/notifications-basic#chronometer-notifications -#}
-              {%- set live_timer = data_live_update is defined and data_live_update == true and notify_message | lower != 'clear_notification' -%}
               {%- set absolute_timer_enabled = data_chronometer_enable is defined and bool(data_chronometer_enable,false)==true -%}
               {#- Sometime the data_chronometer is set to data_chronometer="undefined 00:00:00". this will fix this issue -#}
-              {%- if data_chronometer_seconds is defined and live_timer -%}
+              {%- if data_chronometer_seconds is defined and live_notification -%}
               {%- set ns.data=ns.data+[("chronometer",true),("when",data_chronometer_seconds|int),("when_relative",true)] -%}
-              {%- elif (manufacturer!="Apple" or (live_timer and absolute_timer_enabled)) and data_chronometer is defined and data_chronometer!="undefined 00:00:00" and (as_timestamp(data_chronometer,default=0)|float()>0 or strptime(data_chronometer, 'undefined %H:%M:%S',default=0)!=0) -%}
+              {%- elif (manufacturer!="Apple" or (live_notification and absolute_timer_enabled)) and data_chronometer is defined and data_chronometer!="undefined 00:00:00" and (as_timestamp(data_chronometer,default=0)|float()>0 or strptime(data_chronometer, 'undefined %H:%M:%S',default=0)!=0) -%}
               {%- if strptime(data_chronometer, 'undefined %H:%M:%S',default=0)!=0 -%}
               {%- set when=as_timestamp(strptime(data_chronometer, 'undefined %H:%M:%S').replace(year=now().year,month=now().month,day=now().day))|float -%}
               {%- else -%}
