@@ -54,6 +54,7 @@ action: script.notify_devices
 data:
   notify_title: Washing Machine
   notify_message: Cycle started
+  data_critical_text: Washing
   data_tag: washer_cycle
   data_live_update: true
 ```
@@ -76,11 +77,40 @@ notification fields. It does not replace or clear `notify_message`. The existing
 remain the supported clear mechanisms.
 
 `data_live_update` must be Boolean. Tags must contain only letters, numbers,
-hyphens or underscores, and must be no longer than 64 characters. Live updates
-require Home Assistant Core 2026.7.0 or later, iOS 17.2 or later, and Android
-16 or later. iOS rate limits and push-to-start budgets can throttle or reject
+hyphens or underscores, and must be no longer than 64 characters. iOS Live
+Activities require iOS/iPadOS 17.2 or later, Home Assistant Core 2026.7.0 or
+later, and successful token sync between the app and Home Assistant. Android
+Live Updates require Android 16 or later. iOS rate limits can throttle or reject
 frequent starts and updates; trigger on meaningful state changes instead of
 polling or sub-minute updates.
+
+#### Status text and quiet updates
+
+After starting the washing machine activity above, reuse its tag to update the
+message and short supplementary status text without alerting again:
+
+```yaml
+action: script.notify_devices
+data:
+  notify_title: Washing Machine
+  notify_message: Rinse cycle in progress
+  data_tag: washer_cycle
+  data_live_update: true
+  data_critical_text: Rinsing
+  data_silent: true
+  data_alert_once: true
+```
+
+`data_critical_text` works on both platforms. On Android, an active chronometer
+replaces it in the status bar chip. On iOS, percentage progress takes its place
+on the Lock Screen, but the status text can still appear in the compact Dynamic
+Island on supported devices.
+
+`data_silent` is the iOS-only quiet option for Live Activities. iOS may delay or
+batch these lower-priority updates, so reserve it for non-urgent changes.
+Android uses the existing `data_alert_once`, which also works on ordinary tagged
+Android notifications. Neither option silences the initial alert. The two new
+fields do not affect ordinary notifications or clear commands.
 
 #### Live timers
 
