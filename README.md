@@ -28,6 +28,8 @@ I tried to add as many options as I went along (all options are from the [Introd
 
 ## Where to start?
 
+This blueprint requires Home Assistant Core 2026.7.0 or later.
+
 * First thing is of course following the [Getting Started](https://companion.home-assistant.io/docs/getting_started/) to configure and install the Home Assistant Companion App
 * Once the Home Assistant Companion App is installed and connected you should have a devices in the [Integrations section](https://www.home-assistant.io/integrations/mobile_app/)
 
@@ -141,6 +143,44 @@ Do not supply both a duration and an absolute timestamp. Invalid duration
 values, conflicting inputs, and a duration without `data_live_update: true`
 stop the script before any notifications are sent. Clear the activity using
 the same tag without timer fields, as above.
+
+#### iOS Live Activity visual customization
+
+Add any of these optional fields to style an iOS Live Activity countdown:
+
+```yaml
+action: script.notify_devices
+data:
+  notify_title: Washing Machine
+  notify_message: Cycle in progress
+  data_tag: washer_cycle
+  data_live_update: true
+  data_chronometer_seconds: 2700
+  data_background_color: [16, 24, 32]
+  data_text_color: [255, 255, 255]
+  data_progress_bar_color: [76, 175, 80]
+  data_progress_bar_direction: increasing
+  data_relevance_score: 0.8
+```
+
+The color picker returns a list of three RGB values even if you enter hex
+in the picker. The script converts the list to hex for delivery. YAML calls
+can also use quoted hex strings or CSS color names. The background and text colors
+style the Lock Screen card, not the Dynamic Island. Omit the colors to use the
+app's defaults: black for the background, contrasting text, and the icon tint
+for the bar. A countdown bar drains by default. Choose `increasing` to make it
+fill or `decreasing` to make it drain; neither changes the displayed time.
+
+`data_relevance_score` is a [Companion App beta feature](https://companion.home-assistant.io/docs/notifications/live-activities/#ordering-multiple-activities).
+Scores range from `0` to `1`, and new activities default to `0.5`. Higher scores
+prioritize activities on the Lock Screen and on iPhones with a Dynamic Island.
+Repeat the desired score on each same-tag update; omission may not preserve a
+previous score.
+
+The script sends only the supplied options, and only on iOS Live Activity
+starts and updates. Android, ordinary iOS notifications, and clear commands
+do not receive them. Invalid scores or directions stop the script before any
+notifications are sent.
 
 ### Android progress notifications
 
