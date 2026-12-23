@@ -2,7 +2,7 @@ blueprint:
   name: Notify Mobile App Devices (2026.12.14)
   domain: script
   homeassistant:
-    min_version: 2024.10.0
+    min_version: 2026.7.0
   source_url: https://github.com/Grumblezz/Home-Assistant-Notify-Mobile-Companion-App-Devices/blob/main/notify_devices.yaml
   author: Grumblezz
   input:
@@ -206,6 +206,29 @@ blueprint:
     iOS or Android. For an absolute timer, use `data_chronometer` with
     `data_chronometer_enable: true` instead. Ordinary iOS notifications do not
     receive timer data.
+
+    ### Example 7: Styled iOS Live Activity countdown ###
+    ```yaml
+    action: script.notify_devices
+    data:
+      notify_title: Washing Machine
+      notify_message: Cycle in progress
+      data_tag: washer_cycle
+      data_live_update: true
+      data_chronometer_seconds: 2700
+      data_background_color: [16, 24, 32]
+      data_text_color: [255, 255, 255]
+      data_progress_bar_color: [76, 175, 80]
+      data_progress_bar_direction: increasing
+      data_relevance_score: 0.8
+    ```
+    The color picker sends RGB lists; YAML calls can also use hex strings or
+    CSS color names. These options apply only to iOS Live Activities. Omit them
+    to let the app choose the appearance and bar direction (a countdown bar
+    drains by default).
+    Card colors apply to the Lock Screen, not the Dynamic Island. Relevance
+    scoring is a Companion App beta feature; repeat the desired score on
+    same-tag updates that should keep that priority.
 
 mode: parallel
 max: 10
@@ -444,6 +467,48 @@ fields:
     example: true
     selector:
       boolean:
+  data_background_color:
+    name: iOS Live Activity - Background Color (Optional)
+    description: Pick the Lock Screen card background. Defaults to black.
+    required: false
+    example: "[16, 24, 32]"
+    selector:
+      color_rgb:
+  data_text_color:
+    name: iOS Live Activity - Text Color (Optional)
+    description: Pick the Lock Screen text color. If omitted, the app chooses a contrasting color.
+    required: false
+    example: "[255, 255, 255]"
+    selector:
+      color_rgb:
+  data_progress_bar_color:
+    name: iOS Live Activity - Progress Bar Color (Optional)
+    description: Pick the progress bar tint. Falls back to the app's icon tint.
+    required: false
+    example: "[76, 175, 80]"
+    selector:
+      color_rgb:
+  data_progress_bar_direction:
+    name: iOS Live Activity - Progress Bar Direction (Optional)
+    description: Increasing fills the bar and decreasing drains it. Does not change the timer value.
+    required: false
+    example: increasing
+    selector:
+      select:
+        options:
+          - increasing
+          - decreasing
+  data_relevance_score:
+    name: iOS Live Activity - Relevance Score (Optional, Beta)
+    description: Higher scores prioritize an activity. New activities default to 0.5. Repeat the score on updates that should keep the same priority.
+    required: false
+    example: 0.8
+    selector:
+      number:
+        min: 0
+        max: 1
+        step: any
+        mode: box
   data_tag_clear_notification:
     name: Remove Notifications
     description: |-
@@ -1097,6 +1162,39 @@ sequence:
             then:
               - stop: "data_silent must be a boolean."
                 error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_progress_bar_direction is defined and
+                     data_progress_bar_direction not in ['increasing', 'decreasing'] }}
+            then:
+              - stop: "data_progress_bar_direction must be increasing or decreasing."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_relevance_score is defined and
+                     (data_relevance_score is boolean or not is_number(data_relevance_score) or
+                      not (0 <= data_relevance_score | float <= 1)) }}
+            then:
+              - stop: "data_relevance_score must be a number between 0 and 1."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {% set ns = namespace(invalid=false) %}
+                  {% for color in [data_background_color, data_text_color, data_progress_bar_color] if color is defined %}
+                    {% if color is string %}
+                      {% set ns.invalid = ns.invalid or color | trim == '' %}
+                    {% elif color is not sequence or color is mapping or color | length != 3 or
+                            color | select('integer') | list | length != 3 or color | min < 0 or color | max > 255 %}
+                      {% set ns.invalid = true %}
+                    {% endif %}
+                  {% endfor %}
+                  {{ ns.invalid }}
+            then:
+              - stop: "data_background_color, data_text_color, and data_progress_bar_color must be non-empty color strings or RGB lists of three integers between 0 and 255."
+                error: true
       - alias: Validate timer
         sequence:
           - if:
@@ -1449,7 +1547,10 @@ sequence:
         - variables:
             servicedata: >-
               {# object which stores all options -#}
-              {%- set ns=namespace(servicedata=[],data=[],push=[],sound=[],actions=[],hex_color="#") -%}
+              {%- set ns=namespace(servicedata=[],data=[],push=[],sound=[],actions=[]) -%}
+              {%- macro rgb_to_hex(rgb) -%}
+              {{- '#%02x%02x%02x' | format(rgb[0], rgb[1], rgb[2]) -}}
+              {%- endmacro -%}
 
               {%- if notify_message is not defined -%}
               {%- set notify_message='The `notify_message` field was not defined. What have you forgotten this time 🙂?' -%}
@@ -1546,13 +1647,8 @@ sequence:
               {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/notifications-basic/#notification-color -#}
               {%- if manufacturer!="Apple" and data_notification_color is defined -%}
-              {#- The rgb color object selector spits it out as list with r,g and b [255,0,0]. This conflicts with the notification-color documentation, which requires HEX values. It has now been fixed. Thanks to https://github.com/velijv/home-assistant-color-helpers#rgb-to-hex -#}
-              {#- Converting the list of [r,g,b] to hex -#}
               {%- if data_notification_color|length==3 and data_notification_color[0]|is_number and data_notification_color[1]|is_number and data_notification_color[2]|is_number -%}
-              {%- for color in data_notification_color -%}
-              {%- set ns.hex_color=ns.hex_color+('%02x'%color) -%}
-              {%- endfor -%}
-              {%- set ns.data=ns.data+[("color",ns.hex_color)] -%}
+              {%- set ns.data=ns.data+[("color",rgb_to_hex(data_notification_color))] -%}
               {%- endif -%}
               {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/notifications-basic#notification-sensitivity--lock-screen-visibility -#}
@@ -1585,8 +1681,23 @@ sequence:
               {%- if data_critical_text is defined -%}
               {%- set ns.data=ns.data+[("critical_text",data_critical_text)] -%}
               {%- endif -%}
-              {%- if manufacturer=="Apple" and data_silent is defined and data_silent == true -%}
+              {%- if manufacturer=="Apple" -%}
+              {%- if data_silent is defined and data_silent == true -%}
               {%- set ns.data=ns.data+[("silent",true)] -%}
+              {%- endif -%}
+              {%- for key, value in [
+                ("background_color", data_background_color),
+                ("text_color", data_text_color),
+                ("progress_bar_color", data_progress_bar_color)
+              ] if value is defined -%}
+              {%- set ns.data=ns.data+[(key, value if value is string else rgb_to_hex(value))] -%}
+              {%- endfor -%}
+              {%- if data_progress_bar_direction is defined -%}
+              {%- set ns.data=ns.data+[("progress_bar_direction",data_progress_bar_direction)] -%}
+              {%- endif -%}
+              {%- if data_relevance_score is defined -%}
+              {%- set ns.data=ns.data+[("relevance_score",data_relevance_score|float)] -%}
+              {%- endif -%}
               {%- endif -%}
               {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/notifications-basic#chronometer-notifications -#}
