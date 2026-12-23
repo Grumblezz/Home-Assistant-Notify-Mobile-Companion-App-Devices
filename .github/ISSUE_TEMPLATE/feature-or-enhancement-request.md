@@ -19,5 +19,5 @@ A clear and concise description of any alternative solutions or features you've 
 **Additional context**
 Add any other context or screenshots about the feature request here.
 
-** Is this part of a new feature of the Home Assistant Companion App? **
-Please provide the URL to https://companion.home-assistant.io/ where they describe the feature
+**Is this part of a new feature of the Home Assistant Companion App?**
+Please provide the URL to <https://companion.home-assistant.io/> where they describe the feature
