@@ -28,6 +28,8 @@ I tried to add as many options as I went along (all options are from the [Introd
 
 ## Where to start?
 
+This blueprint requires Home Assistant Core 2026.7.0 or later.
+
 * First thing is of course following the [Getting Started](https://companion.home-assistant.io/docs/getting_started/) to configure and install the Home Assistant Companion App
 * Once the Home Assistant Companion App is installed and connected you should have a devices in the [Integrations section](https://www.home-assistant.io/integrations/mobile_app/)
 
@@ -54,6 +56,7 @@ action: script.notify_devices
 data:
   notify_title: Washing Machine
   notify_message: Cycle started
+  data_critical_text: Washing
   data_tag: washer_cycle
   data_live_update: true
 ```
@@ -76,11 +79,142 @@ notification fields. It does not replace or clear `notify_message`. The existing
 remain the supported clear mechanisms.
 
 `data_live_update` must be Boolean. Tags must contain only letters, numbers,
-hyphens or underscores, and must be no longer than 64 characters. Live updates
-require Home Assistant Core 2026.7.0 or later, iOS 17.2 or later, and Android
-16 or later. iOS rate limits and push-to-start budgets can throttle or reject
+hyphens or underscores, and must be no longer than 64 characters. iOS Live
+Activities require iOS/iPadOS 17.2 or later, Home Assistant Core 2026.7.0 or
+later, and successful token sync between the app and Home Assistant. Android
+Live Updates require Android 16 or later. iOS rate limits can throttle or reject
 frequent starts and updates; trigger on meaningful state changes instead of
 polling or sub-minute updates.
+
+#### Status text and quiet updates
+
+After starting the washing machine activity above, reuse its tag to update the
+message and short supplementary status text without alerting again:
+
+```yaml
+action: script.notify_devices
+data:
+  notify_title: Washing Machine
+  notify_message: Rinse cycle in progress
+  data_tag: washer_cycle
+  data_live_update: true
+  data_critical_text: Rinsing
+  data_silent: true
+  data_alert_once: true
+```
+
+`data_critical_text` works on both platforms. On Android, an active chronometer
+replaces it in the status bar chip. On iOS, percentage progress takes its place
+on the Lock Screen, but the status text can still appear in the compact Dynamic
+Island on supported devices.
+
+`data_silent` is the iOS-only quiet option for Live Activities. iOS may delay or
+batch these lower-priority updates, so reserve it for non-urgent changes.
+Android uses the existing `data_alert_once`, which also works on ordinary tagged
+Android notifications. Neither option silences the initial alert. The two new
+fields do not affect ordinary notifications or clear commands.
+
+#### Live timers
+
+Set `data_chronometer_seconds` to a positive whole number of seconds to start a
+countdown in an iOS Live Activity or Android Live Update. The phone runs the
+timer without further pushes. Supplying the duration enables the timer; no
+separate toggle is needed.
+
+```yaml
+action: script.notify_devices
+data:
+  notify_title: Washing Machine
+  notify_message: Cycle in progress
+  data_tag: washer_cycle
+  data_live_update: true
+  data_chronometer_seconds: 2700
+```
+
+This sends numeric `when: 2700` with `chronometer: true` and
+`when_relative: true`. Sending the same duration in a later update sets the
+deadline relative to that update; use an absolute timestamp if updates need to
+keep a fixed deadline. Set `data_chronometer` to the reference date/time and
+`data_chronometer_enable: true` for an absolute timer. A past reference counts
+up; a future one counts down. The existing Android timer also works without
+`data_live_update`. Ordinary iOS notifications receive no timer fields.
+
+Do not supply both a duration and an absolute timestamp. Invalid duration
+values, conflicting inputs, and a duration without `data_live_update: true`
+stop the script before any notifications are sent. Clear the activity using
+the same tag without timer fields, as above.
+
+#### iOS Live Activity visual customization
+
+Add any of these optional fields to style an iOS Live Activity countdown:
+
+```yaml
+action: script.notify_devices
+data:
+  notify_title: Washing Machine
+  notify_message: Cycle in progress
+  data_tag: washer_cycle
+  data_live_update: true
+  data_chronometer_seconds: 2700
+  data_background_color: [16, 24, 32]
+  data_text_color: [255, 255, 255]
+  data_progress_bar_color: [76, 175, 80]
+  data_progress_bar_direction: increasing
+  data_relevance_score: 0.8
+```
+
+The color picker returns a list of three RGB values even if you enter hex
+in the picker. The script converts the list to hex for delivery. YAML calls
+can also use quoted hex strings or CSS color names. The background and text colors
+style the Lock Screen card, not the Dynamic Island. Omit the colors to use the
+app's defaults: black for the background, contrasting text, and the icon tint
+for the bar. A countdown bar drains by default. Choose `increasing` to make it
+fill or `decreasing` to make it drain; neither changes the displayed time.
+
+`data_relevance_score` is a [Companion App beta feature](https://companion.home-assistant.io/docs/notifications/live-activities/#ordering-multiple-activities).
+Scores range from `0` to `1`, and new activities default to `0.5`. Higher scores
+prioritize activities on the Lock Screen and on iPhones with a Dynamic Island.
+Repeat the desired score on each same-tag update; omission may not preserve a
+previous score.
+
+The script sends only the supplied options, and only on iOS Live Activity
+starts and updates. Android, ordinary iOS notifications, and clear commands
+do not receive them. Invalid scores or directions stop the script before any
+notifications are sent.
+
+### Notification icons
+
+Use `data_notification_icon` to choose an MDI icon and `data_notification_color`
+to set the Android notification tint. On iOS, set `data_ios_communication_icon:
+true` and provide a non-empty `notify_title` to show a sender avatar on a
+standard notification. The title becomes the sender name. For an iOS MDI
+avatar, `data_notification_color` sets the background and
+`data_notification_icon_color` sets the glyph tint. Omit either color to use
+the app's theme background or white glyph, respectively.
+
+```yaml
+action: script.notify_devices
+data:
+  notify_title: Laundry
+  notify_message: The wash is done
+  data_ios_communication_icon: true
+  data_notification_icon: mdi:washing-machine
+  data_notification_icon_color: [255, 255, 255]
+  data_notification_color: [3, 169, 244]
+```
+
+For standard notifications, `data_icon_url` accepts a public HTTP(S) image URL
+or a Home Assistant path such as `/local/icons/laundry.png`. On iOS it replaces
+the MDI avatar and both colors; the communication icon toggle and title are
+still required. On Android, an `image` attachment takes precedence over the
+URL icon without changing the MDI status bar icon. Omit the icon options to
+keep the app's default appearance.
+
+For a Live Activity or Live Update, use `data_notification_icon` and set
+`data_notification_color` once to tint the MDI icon on both platforms. Set
+`data_notification_icon_color` only if you want a different tint on iOS.
+The communication toggle and URL icon do not apply. Use
+`data_background_color` separately for the iOS Lock Screen card.
 
 ### Android progress notifications
 
