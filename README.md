@@ -218,8 +218,8 @@ The communication toggle and URL icon do not apply. Use
 
 ### Android progress notifications
 
-Use `data_progress` to send a whole-number percentage from 0 to 100. The
-script sends `progress_max: 100` automatically. Send updates with the same tag
+Use `data_progress` to send a whole-number percentage from 0 to 100. Without
+progress segments, the script sends `progress_max: 100`. Send updates with the same tag
 to replace the existing notification. Progress is Android-only; iOS receives
 the notification without progress data. If any progress mode is requested
 without an explicit non-empty `data_tag`, the script logs a warning and
@@ -246,6 +246,50 @@ same tag and `data_progress_remove: true` instead.
 Use only one progress mode per call. Invalid percentages, non-boolean
 toggles, or conflicting modes stop the script before any notifications are
 sent. Setting either toggle to `false` has the same effect as omitting it.
+
+#### Styled progress on Android 16+
+
+Add `data_progress_style` to a `data_progress` notification on Android 16 or
+later with a Companion App version that supports beta progress styling.
+This example sends 75%, or 45 out of 60 units:
+
+```yaml
+action: script.notify_devices
+data:
+  notify_title: File transfer
+  notify_message: Uploading the files
+  data_tag: file-transfer-styled
+  data_progress: 75
+  data_progress_style:
+    progress_segments:
+      - length: 20
+      - length: 40
+        color: "#00897b"
+    progress_points:
+      - position: 20
+    progress_start_icon: mdi:folder
+    progress_end_icon: mdi:check
+    progress_tracker_icon: mdi:upload
+    progress_tracker_color: "#ffde03"
+```
+
+Send another call with the same tag and styling, changing `data_progress` to
+`100` to complete the bar. To remove it, send another update with that tag and
+`data_progress_remove: true`, omitting both `data_progress` and `data_progress_style`.
+
+Supply at least one styling option. Use positive whole numbers for segment
+lengths and milestone positions. With segments, the script scales the percentage
+to their total and rounds to the nearest whole unit (halves round up). Milestones
+are positions in those units and cannot exceed the total. Without segments,
+the maximum stays 100. For colors,
+use quoted hex strings such as `"#00897b"`. Each icon has a matching optional
+color (`progress_start_color`, `progress_end_color`, or `progress_tracker_color`).
+
+Older Android devices can use the same `progress` and `progress_max` values to
+display a regular bar without styling. The Companion App suppresses video
+attachments and ignores indeterminate progress when styling is active. The
+script only accepts styling with determinate percentage progress. See the
+[Companion App styling reference](https://companion.home-assistant.io/docs/notifications/notifications-basic/#styling-the-progress-bar).
 
 #### Testing in Developer Tools
 
