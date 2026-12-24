@@ -169,8 +169,9 @@ blueprint:
       data_tag: file-transfer
       data_progress: 50
     ```
-    To remove the progress bar, send a notification with the same tag and
-    `data_progress_remove: true` instead of `data_progress`.
+    Use `data_progress_indeterminate: true` instead of `data_progress` while
+    the percentage is unknown. To remove the progress bar, send an update with
+    the same tag and `data_progress_remove: true`. Use one progress mode per update.
     ### Example 6: Live Activity / Live Update lifecycle ###
     Start or update a live update with a matching tag. Reuse the tag for updates
     and clear it with `data_tag_clear_notification: true`.
@@ -371,9 +372,15 @@ fields:
         step: 1
         unit_of_measurement: "%"
         mode: slider
+  data_progress_indeterminate:
+    name: Android Only - Indeterminate notification progress (Optional)
+    description: Show an animated progress bar when the percentage is unknown. Reuse the same notification tag (data_tag) for updates. Do not combine with a progress value or progress removal.
+    required: false
+    selector:
+      boolean:
   data_progress_remove:
     name: Android Only - Remove notification progress (Optional)
-    description: Remove the progress bar from the existing notification. Use the same notification tag (data_tag) as the original notification. Do not combine with a progress value.
+    description: Remove the progress bar from the existing notification. Use the same notification tag (data_tag) as the original notification. Do not combine with a progress value or indeterminate progress.
     required: false
     selector:
       boolean:
@@ -1305,9 +1312,24 @@ sequence:
           - if:
               - condition: template
                 value_template: >-
+                  {{ data_progress_indeterminate is defined and data_progress_indeterminate is not boolean }}
+            then:
+              - stop: "data_progress_indeterminate must be a boolean."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
                   {{ data_progress_remove is defined and data_progress_remove is not boolean }}
             then:
               - stop: "data_progress_remove must be a boolean."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_progress_indeterminate is true and
+                     (data_progress is defined or data_progress_remove is true) }}
+            then:
+              - stop: "data_progress_indeterminate cannot be used with data_progress or data_progress_remove."
                 error: true
           - if:
               - condition: template
@@ -1319,7 +1341,7 @@ sequence:
   - if:
       - condition: template
         value_template: >-
-          {{ (data_progress is defined or (data_progress_remove is defined and data_progress_remove == true)) and
+          {{ (data_progress is defined or data_progress_indeterminate is true or data_progress_remove is true) and
              (data_tag is not defined or data_tag is not string or data_tag | trim | length == 0) }}
     then:
       - action: system_log.write
@@ -1664,6 +1686,8 @@ sequence:
               {%- endif -%}
               {%- if manufacturer!="Apple" and data_progress_remove is defined and data_progress_remove == true -%}
               {%- set ns.data=ns.data+[("progress",-1)] -%}
+              {%- elif manufacturer!="Apple" and data_progress_indeterminate is true -%}
+              {%- set ns.data=ns.data+[("progress",0),("progress_indeterminate",true)] -%}
               {%- elif manufacturer!="Apple" and data_progress is defined -%}
               {%- set ns.data=ns.data+[("progress",data_progress|int),("progress_max",100)] -%}
               {%- endif -%}
