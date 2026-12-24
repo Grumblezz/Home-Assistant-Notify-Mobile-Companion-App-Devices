@@ -182,6 +182,40 @@ starts and updates. Android, ordinary iOS notifications, and clear commands
 do not receive them. Invalid scores or directions stop the script before any
 notifications are sent.
 
+### Notification icons
+
+Use `data_notification_icon` to choose an MDI icon and `data_notification_color`
+to set the Android notification tint. On iOS, set `data_ios_communication_icon:
+true` and provide a non-empty `notify_title` to show a sender avatar on a
+standard notification. The title becomes the sender name. For an iOS MDI
+avatar, `data_notification_color` sets the background and
+`data_notification_icon_color` sets the glyph tint. Omit either color to use
+the app's theme background or white glyph, respectively.
+
+```yaml
+action: script.notify_devices
+data:
+  notify_title: Laundry
+  notify_message: The wash is done
+  data_ios_communication_icon: true
+  data_notification_icon: mdi:washing-machine
+  data_notification_icon_color: [255, 255, 255]
+  data_notification_color: [3, 169, 244]
+```
+
+For standard notifications, `data_icon_url` accepts a public HTTP(S) image URL
+or a Home Assistant path such as `/local/icons/laundry.png`. On iOS it replaces
+the MDI avatar and both colors; the communication icon toggle and title are
+still required. On Android, an `image` attachment takes precedence over the
+URL icon without changing the MDI status bar icon. Omit the icon options to
+keep the app's default appearance.
+
+For a Live Activity or Live Update, use `data_notification_icon` and set
+`data_notification_color` once to tint the MDI icon on both platforms. Set
+`data_notification_icon_color` only if you want a different tint on iOS.
+The communication toggle and URL icon do not apply. Use
+`data_background_color` separately for the iOS Lock Screen card.
+
 ### Android progress notifications
 
 Use `data_progress` to send a whole-number percentage from 0 to 100. The

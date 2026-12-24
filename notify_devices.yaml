@@ -1,5 +1,5 @@
 blueprint:
-  name: Notify Mobile App Devices (2026.12.14)
+  name: Notify Mobile App Devices (2026.12.24)
   domain: script
   homeassistant:
     min_version: 2026.7.0
@@ -23,7 +23,7 @@ blueprint:
           custom_value: true
           multiple: false
   description: |-
-    **Version: 2026.12.14**
+    **Version: 2026.12.24**
 
     ## Info ##
     **Struggling to make use of the notification options of the [Home Assistant Companion App](https://companion.home-assistant.io/) on your mobile device?**
@@ -230,6 +230,26 @@ blueprint:
     scoring is a Companion App beta feature; repeat the desired score on
     same-tag updates that should keep that priority.
 
+    ### Example 8: Custom sender icon on iOS ###
+    ```yaml
+    action: script.notify_devices
+    data:
+      notify_title: Laundry
+      notify_message: The wash is done
+      data_ios_communication_icon: true
+      data_notification_icon: mdi:washing-machine
+      data_notification_icon_color: [255, 255, 255]
+      data_notification_color: [3, 169, 244]
+    ```
+    A non-empty title is the sender name on iOS. For a standard notification,
+    `data_icon_url` can use an image instead; it takes precedence over the
+    iOS MDI icon and its colors. Android keeps its MDI status bar icon and
+    tint, and shows an image attachment in place of a URL icon if both are set.
+    For iOS Live Activities, use the MDI icon and glyph color without the
+    communication icon toggle. For live notifications, set `data_notification_color`
+    once to tint the MDI icon on both platforms, or set `data_notification_icon_color`
+    to override the iOS tint. URL icons are only for standard notifications.
+
 mode: parallel
 max: 10
 icon: mdi:cellphone-message
@@ -306,19 +326,39 @@ fields:
           - Both
           - Prefer Home otherwise Away
   data_notification_icon:
-    name: Android Only - Notification icon (Optional)
-    description: Change the default notification status bar icon to an mdi icon
+    name: Material Design notification icon (Optional)
+    description: Android status bar, iOS Live Activity, or titled iOS notification with the communication icon enabled.
     required: false
     example: mdi:motion-outline
     selector:
       icon:
   data_notification_color:
-    name: Android Only - Color of the notification icon (Optional)
-    description: In Android you can set the color of the notification icon
+    name: Notification icon color or iOS sender icon background (Optional)
+    description: Android notification tint, default iOS Live Activity MDI tint, or background behind an iOS communication MDI icon.
     required: false
     example: "[255,0,0]"
     selector:
       color_rgb:
+  data_ios_communication_icon:
+    name: iOS Only - Use a communication icon (Optional)
+    description: Show the supplied MDI icon or icon URL as the sender avatar on a standard notification with a non-empty title.
+    required: false
+    selector:
+      boolean:
+  data_notification_icon_color:
+    name: iOS Only - Material Design icon glyph color (Optional)
+    description: Tint the MDI glyph on a Live Activity or communication notification. Overrides the shared tint on a Live Activity. Does not tint an icon URL.
+    required: false
+    example: "[255,255,255]"
+    selector:
+      color_rgb:
+  data_icon_url:
+    name: Standard notification icon image URL (Optional)
+    description: Public HTTP(S) image URL or Home Assistant path. iOS requires the communication icon option and a title. On Android, an image attachment takes precedence.
+    required: false
+    example: /local/icons/laundry.png
+    selector:
+      text:
   data_progress:
     name: Android Only - Notification progress (Optional)
     description: Progress percentage from 0 to 100. Set a unique notification tag (data_tag) and reuse it for updates and removal; otherwise they may not target the existing notification.
@@ -1221,6 +1261,35 @@ sequence:
             then:
               - stop: "data_chronometer_seconds requires data_live_update: true."
                 error: true
+      - alias: Validate notification icons
+        sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_ios_communication_icon is defined and data_ios_communication_icon is not boolean }}
+            then:
+              - stop: "data_ios_communication_icon must be a boolean."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_notification_icon_color is defined and
+                     (data_notification_icon_color is not sequence or data_notification_icon_color is string or
+                      data_notification_icon_color is mapping or data_notification_icon_color | length != 3 or
+                      data_notification_icon_color | select('integer') | list | length != 3 or
+                      data_notification_icon_color | min < 0 or data_notification_icon_color | max > 255) }}
+            then:
+              - stop: "data_notification_icon_color must be an RGB list of three integers between 0 and 255."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_icon_url is defined and (data_icon_url is not string or
+                     not (data_icon_url | regex_match('^(?:https?://[^/\\s?#]+|/(?!/)[^\\s/?#])[^\\s]*$', ignorecase=true)
+                          and data_icon_url == data_icon_url | trim)) }}
+            then:
+              - stop: "data_icon_url must be an HTTP(S) URL or a Home Assistant path beginning with a single slash."
+                error: true
       - alias: Validate progress
         sequence:
           - if:
@@ -1677,6 +1746,32 @@ sequence:
               {%- set ns.data=ns.data+[("url",data_clickaction_url)] -%}
               {%- endif -%}
               {%- set live_notification = data_live_update is defined and data_live_update == true and notify_message | lower != 'clear_notification' -%}
+              {%- set title_enabled = notify_title is defined and (notify_tts is not defined or not bool(notify_tts,false)) -%}
+              {%- if notify_message | lower not in ['tts','clear_notification','remove_channel'] -%}
+              {%- if manufacturer=="Apple" -%}
+              {%- set communication_icon = not live_notification and data_ios_communication_icon is defined and
+                data_ios_communication_icon == true and title_enabled and notify_title is string and notify_title | trim | length > 0 -%}
+              {%- if communication_icon and data_icon_url is defined -%}
+              {%- set ns.data=ns.data+[("icon_url",data_icon_url)] -%}
+              {%- elif (live_notification or communication_icon) and data_notification_icon is defined and
+                data_notification_icon is string and data_notification_icon | regex_match('^mdi:[a-z0-9-]+$') -%}
+              {%- set ns.data=ns.data+[("notification_icon",data_notification_icon)] -%}
+              {%- if data_notification_icon_color is defined -%}
+              {%- set ns.data=ns.data+[("notification_icon_color",rgb_to_hex(data_notification_icon_color))] -%}
+              {%- endif -%}
+              {%- if (communication_icon or data_notification_icon_color is not defined) and
+                data_notification_color is defined and data_notification_color is sequence and
+                data_notification_color is not mapping and data_notification_color | length == 3 and
+                data_notification_color | select('integer') | list | length == 3 and
+                data_notification_color | min >= 0 and data_notification_color | max <= 255 -%}
+              {%- set color_key = "color" if communication_icon else "notification_icon_color" -%}
+              {%- set ns.data=ns.data+[(color_key,rgb_to_hex(data_notification_color))] -%}
+              {%- endif -%}
+              {%- endif -%}
+              {%- elif not live_notification and data_icon_url is defined -%}
+              {%- set ns.data=ns.data+[("icon_url",data_icon_url)] -%}
+              {%- endif -%}
+              {%- endif -%}
               {%- if live_notification and notify_message not in ['TTS','remove_channel'] -%}
               {%- if data_critical_text is defined -%}
               {%- set ns.data=ns.data+[("critical_text",data_critical_text)] -%}
@@ -1782,7 +1877,7 @@ sequence:
                 {%- if states(data_camera) == "unknown" and data_camera is search("/thumbnail",ignorecase=False) -%}
                 {%- set attachment=[("image",data_camera)]+[("video",(data_camera|replace("/thumbnail","")))] -%}
                 {%- endif -%}
-                {%- if states(data_camera) == "unknown" and (data_camera|regex_match('^((\/)(\w+)){5}$', ignorecase=False)) -%}
+                {%- if states(data_camera) == "unknown" and (data_camera|regex_match('^(/\\w+){5}$', ignorecase=False)) -%}
                 {%- set attachment=[("video",data_camera)] -%}
                 {%- endif -%}
               {%- endif -%}
@@ -1908,7 +2003,7 @@ sequence:
               {%- set ns.data=ns.data+[("push",dict.from_keys(ns.push))] -%}
               {%- endif -%}
               {#- message and title are basic entries, but title is optional -#}
-              {%- if notify_title is defined and (notify_tts is not defined or (notify_tts is defined and bool(notify_tts,false)==false)) -%}
+              {%- if title_enabled -%}
               {%- set ns.servicedata=ns.servicedata+[("title",notify_title)] -%}
               {%- endif -%}
               {#- make sure that the message: <value> has an default value or is formatted correctly -#}
