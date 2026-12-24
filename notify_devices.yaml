@@ -172,6 +172,29 @@ blueprint:
     Use `data_progress_indeterminate: true` instead of `data_progress` while
     the percentage is unknown. To remove the progress bar, send an update with
     the same tag and `data_progress_remove: true`. Use one progress mode per update.
+
+    On Android 16+ with a compatible Companion App, add `data_progress_style`
+    for segments, milestone points, and progress icons. Keep setting the
+    percentage with `data_progress`; 75% is 45 out of 60 units in this example.
+    For a same-tag update, repeat the styling and change `data_progress`.
+    To remove the bar, omit both fields and use `data_progress_remove`.
+    ```yaml
+    action: script.notify_devices
+    data:
+      notify_message: File transfer
+      data_tag: file-transfer
+      data_progress: 75
+      data_progress_style:
+        progress_segments:
+          - length: 20
+          - length: 40
+            color: "#00897b"
+        progress_points:
+          - position: 20
+        progress_tracker_icon: mdi:upload
+    ```
+    Styling suppresses video attachments in the Android app. The app also ignores
+    indeterminate progress with styling, so the script rejects that combination.
     ### Example 6: Live Activity / Live Update lifecycle ###
     Start or update a live update with a matching tag. Reuse the tag for updates
     and clear it with `data_tag_clear_notification: true`.
@@ -378,6 +401,12 @@ fields:
     required: false
     selector:
       boolean:
+  data_progress_style:
+    name: Android 16+ Only - Notification progress styling (Optional)
+    description: "Use with data_progress to add progress_segments, progress_points, or a progress start, end, or tracker icon. Reuse data_tag for updates."
+    required: false
+    selector:
+      object:
   data_progress_remove:
     name: Android Only - Remove notification progress (Optional)
     description: Remove the progress bar from the existing notification. Use the same notification tag (data_tag) as the original notification. Do not combine with a progress value or indeterminate progress.
@@ -1338,6 +1367,71 @@ sequence:
             then:
               - stop: "data_progress and data_progress_remove cannot be used together."
                 error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_progress_style is defined and
+                     (data_progress is not defined or data_progress_indeterminate is true or data_progress_remove is true) }}
+            then:
+              - stop: "data_progress_style requires data_progress and cannot be used with data_progress_indeterminate or data_progress_remove."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {% set invalid = namespace(value=false, maximum=100) %}
+                  {% if data_progress_style is defined %}
+                    {% set style = data_progress_style %}
+                    {% set styles = ['progress_segments', 'progress_points',
+                                     'progress_start_icon', 'progress_end_icon', 'progress_tracker_icon'] %}
+                    {% set colors = ['progress_start_color', 'progress_end_color', 'progress_tracker_color'] %}
+                    {% set hex_color = '^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\\Z' %}
+                    {% if style is not mapping or
+                          not (style | select('in', styles) | list) or
+                          style | reject('in', styles + colors) | list %}
+                      {% set invalid.value = true %}
+                    {% else %}
+                      {% for list_key, value_key in [('progress_segments', 'length'), ('progress_points', 'position')] %}
+                        {% if list_key in style %}
+                          {% set entries = style[list_key] %}
+                          {% if entries is not sequence or entries is string or entries is mapping or not entries %}
+                            {% set invalid.value = true %}
+                          {% else %}
+                            {% if value_key == 'length' %}
+                              {% set invalid.maximum = 0 %}
+                            {% endif %}
+                            {% for entry in entries %}
+                              {% if entry is not mapping or entry[value_key] is not integer or entry[value_key] < 1 or
+                                    entry | reject('in', [value_key, 'color']) | list or
+                                    ('color' in entry and (entry.color is not string or not (entry.color | regex_match(hex_color)))) %}
+                                {% set invalid.value = true %}
+                              {% elif value_key == 'length' %}
+                                {% set invalid.maximum = invalid.maximum + entry.length %}
+                              {% elif entry.position > invalid.maximum %}
+                                {% set invalid.value = true %}
+                              {% endif %}
+                            {% endfor %}
+                          {% endif %}
+                        {% endif %}
+                      {% endfor %}
+                      {% for part in ['start', 'end', 'tracker'] %}
+                        {% set icon = 'progress_' ~ part ~ '_icon' %}
+                        {% set color = 'progress_' ~ part ~ '_color' %}
+                        {% if (icon in style and (style[icon] is not string or
+                              not (style[icon] | regex_match('^mdi:[a-z0-9-]+\\Z')))) or
+                              (color in style and (icon not in style or style[color] is not string or
+                              not (style[color] | regex_match(hex_color)))) %}
+                          {% set invalid.value = true %}
+                        {% endif %}
+                      {% endfor %}
+                      {% if invalid.maximum > 2147483647 %}
+                        {% set invalid.value = true %}
+                      {% endif %}
+                    {% endif %}
+                  {% endif %}
+                  {{ invalid.value }}
+            then:
+              - stop: "data_progress_style must contain valid segment lengths, milestone positions, or MDI icons with optional hex colors. Set the percentage in data_progress."
+                error: true
   - if:
       - condition: template
         value_template: >-
@@ -1689,7 +1783,15 @@ sequence:
               {%- elif manufacturer!="Apple" and data_progress_indeterminate is true -%}
               {%- set ns.data=ns.data+[("progress",0),("progress_indeterminate",true)] -%}
               {%- elif manufacturer!="Apple" and data_progress is defined -%}
-              {%- set ns.data=ns.data+[("progress",data_progress|int),("progress_max",100)] -%}
+              {%- set progress_max=100 -%}
+              {%- if data_progress_style is defined -%}
+              {%- set ns.data=ns.data+(data_progress_style.items()|list) -%}
+              {%- if 'progress_segments' in data_progress_style -%}
+              {%- set progress_max=data_progress_style.progress_segments|sum(attribute='length') -%}
+              {%- endif -%}
+              {%- endif -%}
+              {%- set progress=(data_progress|int * progress_max + 50) // 100 -%}
+              {%- set ns.data=ns.data+[("progress",progress),("progress_max",progress_max)] -%}
               {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/notifications-basic#grouping -#}
               {%- if data_group is defined -%}
