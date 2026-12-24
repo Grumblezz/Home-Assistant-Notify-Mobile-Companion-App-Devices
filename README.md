@@ -221,24 +221,31 @@ The communication toggle and URL icon do not apply. Use
 Use `data_progress` to send a whole-number percentage from 0 to 100. The
 script sends `progress_max: 100` automatically. Send updates with the same tag
 to replace the existing notification. Progress is Android-only; iOS receives
-the notification without progress data. If progress or removal is requested
+the notification without progress data. If any progress mode is requested
 without an explicit non-empty `data_tag`, the script logs a warning and
 continues. Set a unique tag even when another option provides a default tag.
+
+Start with `data_progress_indeterminate: true` to show an animated bar while
+the percentage is unknown:
 
 ```yaml
 action: script.notify_devices
 data:
   notify_title: File transfer
-  notify_message: File transfer in progress
+  notify_message: Preparing the file transfer
   data_tag: file-transfer
-  data_progress: 50
+  data_progress_indeterminate: true
 ```
 
-To remove the bar while keeping the notification, send another notification
-with the same tag and `data_progress_remove: true` instead of `data_progress`.
-Invalid percentages or specifying both fields stop the script before any
-notifications are sent. For changing progress, send another update when the
-value changes; the bar does not update by itself.
+Once the percentage is known, send an update with the same tag and
+`data_progress: 50` (without `data_progress_indeterminate`). Send another
+update when the percentage changes; the script does not update it automatically.
+To remove the bar while keeping the notification, send an update with that
+same tag and `data_progress_remove: true` instead.
+
+Use only one progress mode per call. Invalid percentages, non-boolean
+toggles, or conflicting modes stop the script before any notifications are
+sent. Setting either toggle to `false` has the same effect as omitting it.
 
 #### Testing in Developer Tools
 
@@ -253,14 +260,18 @@ body (without its YAML indentation) and prepend test variables, for example:
 ```
 
 Check that the resulting `data` contains `progress: 50` and
-`progress_max: 100`. Repeat with 0 and 100; remove the `data_progress` line and
-add `{% set data_progress_remove = true %}` to check for `progress: -1` without
-`progress_max`. Change `manufacturer` to `"Apple"` to verify that neither
-progress key is included. Removing both progress lines checks the old behavior.
+`progress_max: 100`. Repeat with 0 and 100. Replace the `data_progress` line
+with `{% set data_progress_indeterminate = true %}` to check for `progress: 0`
+and `progress_indeterminate: true`. Replace it with
+`{% set data_progress_remove = true %}` to check for `progress: -1` without
+other progress keys. Change `manufacturer` to `"Apple"` to verify that no
+progress keys are included. With no progress option set, the notification
+should also have no progress keys.
 
 Template testing inspects the payload only. Test validation through a script
 run and its trace, including negative, over-100, fractional, nonnumeric and
-boolean values, and the combination of progress and remove. These must fail
+boolean values for the percentage, non-boolean toggles, and pairs of active
+progress modes. These must fail
 before notifying devices. Test visible replacement and removal on a selected
 Android device; verify a selected iOS device still gets a normal notification.
 
