@@ -551,4 +551,80 @@ data:
       uri: "tel:2125551212"
 ```
 
+### Example 6
+
+Tap a notification to run an existing iOS Shortcut whose name exactly matches
+`data_shortcut.name`. The notification does not create a Shortcut.
+
+#### Simple: run a Shortcut with a fixed scene
+
+If the Shortcut already has a specific scene selected with **Activate scene**,
+the scene is configured on the iPhone. No inputs are needed in the notification:
+
+```yaml
+action: script.notify_devices
+data:
+  notify_home_or_away: Both
+  notify_title: Evening routine
+  notify_message: Run the evening lights
+  data_shortcut:
+    name: Home Assistant - Evening routine
+```
+
+Create an **Home Assistant - Evening routine** Shortcut in **Shortcuts** and add
+**Home Assistant → Activate scene**, selecting the scene there. Tapping the
+notification runs that fixed scene.
+
+#### Advanced: pass values into a parameterized Shortcut
+
+Use `inputs` when the notification should provide values for the Shortcut to
+read. Every value must be a string. Here the caller passes a room label and a
+scene entity ID:
+
+```yaml
+action: script.notify_devices
+data:
+  notify_home_or_away: Both
+  notify_title: Choose a scene
+  notify_message: Apply the selected scene
+  data_shortcut:
+    name: Home Assistant - Apply scene
+    inputs:
+      scene_entity_id: scene.living_room_evening
+      room_name: Living Room
+    ignore_result: ignore
+```
+
+In **Shortcuts**, create a Shortcut named exactly **Home Assistant - Apply scene**:
+
+1. Use **Get Dictionary Value** with the incoming **Shortcut Input** as the
+ dictionary and `scene_entity_id` as the key.
+2. Add a **Dictionary** with key `entity_id`; set its value to the result from
+ **Get Dictionary Value**.
+3. Add **Home Assistant → Perform action**, select the server and
+ `scene.turn_on`, then pass the Dictionary output as **Action data**.
+4. If needed, get `room_name` from **Shortcut Input** too and use it elsewhere
+ in the Shortcut (for example, in a confirmation). It does not select a scene.
+
+Apple's guides explain [Dictionaries](https://support.apple.com/guide/shortcuts/dictionaries-apd43b69f337/ios)
+and the [Get Dictionary Value action](https://support.apple.com/guide/shortcuts/get-dictionary-value-action-apdf01294032/ios).
+
+Use the actual scene entity ID from Home Assistant. A Hue scene is a scene
+entity that already identifies its configured lights; `scene.turn_on` needs
+that entity ID, not a separate area. In this advanced version, use
+**Perform action → `scene.turn_on`**, not **Activate scene**, because Activate
+scene has a fixed selection. To let the iPhone user choose at run time, add
+**Ask for Input** or **Choose from List** and pass its selected scene entity ID
+as `entity_id`; the list must be provided by the Shortcut or generated with
+additional logic.
+
+After a normal Shortcut run completes, the iOS Companion App opens Home Assistant
+and fires `ios.shortcut_run` with `status`, `result`, `error`, `input`, and `name`.
+`ignore_result` is an optional string (for example, `ignore`) that prevents
+reopening Home Assistant and suppresses that event. Android and Live
+Activity/Live Update payloads ignore the Shortcut mapping.
+
+Read the Companion App documentation for
+[executing a Shortcut via notifications](https://companion.home-assistant.io/docs/integrations/siri-shortcuts/#executing-a-shortcut-via-home-assistant-notifications).
+
 I hope that it helps you as much as it did for me :robot:. Happy notifying!

@@ -1253,6 +1253,31 @@ fields:
           - sound
         custom_value: false
         multiple: true
+  data_shortcut:
+    name: iOS Notification Shortcut (Optional)
+    description: |-
+      Run a named iOS Shortcut when this notification is tapped. The Shortcut name
+      must match an installed Shortcut. Additional input values must be strings.
+      Setting ignore_result to a non-empty string prevents reopening Home Assistant
+      and suppresses the ios.shortcut_run event. This option is only sent to iOS.
+      See https://companion.home-assistant.io/docs/integrations/siri-shortcuts/#executing-a-shortcut-via-home-assistant-notifications
+    required: false
+    selector:
+      object:
+        fields:
+          name:
+            label: Shortcut name
+            required: true
+            selector:
+              text:
+          inputs:
+            label: Shortcut inputs (mapping of string values)
+            selector:
+              object:
+          ignore_result:
+            label: Ignore result (for example, ignore)
+            selector:
+              text:
   data_camera:
     name: Camera or image entity (Optional)
     description: Select a camera for an Android snapshot or iOS stream, or select an image entity for a still image on both platforms. Existing media paths and URLs can still be supplied in YAML.
@@ -1438,6 +1463,60 @@ sequence:
                      data_channel | default('') != 'alarm_stream' }}
             then:
               - stop: "Device Ring On uses the alarm_stream channel. Turn Device Ring off or explicitly select alarm_stream to set channel defaults."
+                error: true
+      - alias: Validate iOS notification Shortcut
+        sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_shortcut is defined and
+                     (data_shortcut is not mapping or
+                      'name' not in data_shortcut or
+                      data_shortcut.name is not string or
+                      data_shortcut.name | trim == '') }}
+            then:
+              - stop: "data_shortcut.name must be a non-empty string."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {% set ns = namespace(invalid=false) %}
+                  {% if data_shortcut is defined and data_shortcut is mapping %}
+                    {% if 'ignore_result' in data_shortcut and
+                          (data_shortcut.ignore_result is not string or
+                           data_shortcut.ignore_result | trim == '') %}
+                      {% set ns.invalid = true %}
+                    {% endif %}
+                    {% if 'inputs' in data_shortcut %}
+                      {% if data_shortcut.inputs is not mapping %}
+                        {% set ns.invalid = true %}
+                      {% else %}
+                        {% for key, value in data_shortcut.inputs.items() %}
+                          {% if key is not string or value is not string %}
+                            {% set ns.invalid = true %}
+                          {% endif %}
+                        {% endfor %}
+                      {% endif %}
+                    {% endif %}
+                  {% endif %}
+                  {{ ns.invalid }}
+            then:
+              - stop: "data_shortcut.ignore_result must be a non-empty string; data_shortcut.inputs must be a mapping containing only string values."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {% set ns = namespace(invalid=false) %}
+                  {% if data_shortcut is defined and data_shortcut is mapping %}
+                    {% for key, value in data_shortcut.items() %}
+                      {% if key not in ['name', 'inputs', 'ignore_result'] and value is not string %}
+                        {% set ns.invalid = true %}
+                      {% endif %}
+                    {% endfor %}
+                  {% endif %}
+                  {{ ns.invalid }}
+            then:
+              - stop: "All direct data_shortcut input values must be strings."
                 error: true
       - alias: Validate Live Activity / Live Update
         sequence:
@@ -2361,6 +2440,29 @@ sequence:
               {%- endfor -%}
               {%- endif -%}
               {%- set ns.data=ns.data+[("presentation_options",list.allowed_value)] -%}
+              {%- endif -%}
+              {#- https://companion.home-assistant.io/docs/integrations/siri-shortcuts#executing-a-shortcut-via-home-assistant-notifications -#}
+              {%- if manufacturer=="Apple" and not live_notification and
+                     notify_message | lower not in ['tts','clear_notification','remove_channel'] and
+                     data_shortcut is defined and data_shortcut is mapping -%}
+              {%- set shortcut=namespace(values=[]) -%}
+              {%- if 'name' in data_shortcut -%}
+              {%- set shortcut.values=shortcut.values+[("name",data_shortcut.name)] -%}
+              {%- endif -%}
+              {%- if 'ignore_result' in data_shortcut -%}
+              {%- set shortcut.values=shortcut.values+[("ignore_result",data_shortcut.ignore_result)] -%}
+              {%- endif -%}
+              {%- if 'inputs' in data_shortcut and data_shortcut.inputs is mapping -%}
+              {%- for key, value in data_shortcut.inputs.items() -%}
+              {%- set shortcut.values=shortcut.values+[(key,value)] -%}
+              {%- endfor -%}
+              {%- endif -%}
+              {%- for key, value in data_shortcut.items() -%}
+              {%- if key not in ['name','inputs','ignore_result'] -%}
+              {%- set shortcut.values=shortcut.values+[(key,value)] -%}
+              {%- endif -%}
+              {%- endfor -%}
+              {%- set ns.data=ns.data+[("shortcut",dict.from_keys(shortcut.values))] -%}
               {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/actionable-notifications -#}
               {#- Android and iOS accept different type of actions, and this will filter those that are allowed per OS (according to the docs) -#}
