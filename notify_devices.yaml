@@ -403,10 +403,73 @@ fields:
       boolean:
   data_progress_style:
     name: Android 16+ Only - Notification progress styling (Optional)
-    description: "Use with data_progress to add progress_segments, progress_points, or a progress start, end, or tracker icon. Reuse data_tag for updates."
+    description: Use with data_progress. Add segments, milestone points, or MDI icons. Enter optional colors as hex strings. Reuse data_tag for updates.
     required: false
     selector:
       object:
+        fields:
+          progress_segments:
+            label: Segments
+            selector:
+              object:
+                multiple: true
+                fields:
+                  length:
+                    label: Segment length
+                    required: true
+                    selector:
+                      number:
+                        min: 1
+                        max: 2147483647
+                        step: 1
+                        mode: box
+                  color:
+                    label: Segment hex color
+                    selector:
+                      text:
+          progress_points:
+            label: Milestone points
+            selector:
+              object:
+                multiple: true
+                fields:
+                  position:
+                    label: Milestone position
+                    required: true
+                    selector:
+                      number:
+                        min: 1
+                        max: 2147483647
+                        step: 1
+                        mode: box
+                  color:
+                    label: Milestone hex color
+                    selector:
+                      text:
+          progress_start_icon:
+            label: Start icon
+            selector:
+              icon:
+          progress_start_color:
+            label: Start icon hex color
+            selector:
+              text:
+          progress_end_icon:
+            label: End icon
+            selector:
+              icon:
+          progress_end_color:
+            label: End icon hex color
+            selector:
+              text:
+          progress_tracker_icon:
+            label: Tracker icon
+            selector:
+              icon:
+          progress_tracker_color:
+            label: Tracker icon hex color
+            selector:
+              text:
   data_progress_remove:
     name: Android Only - Remove notification progress (Optional)
     description: Remove the progress bar from the existing notification. Use the same notification tag (data_tag) as the original notification. Do not combine with a progress value or indeterminate progress.
@@ -503,6 +566,35 @@ fields:
       True
     selector:
       boolean:
+  data_vibration_pattern:
+    name: Android Only - Notification channel vibration pattern (Optional)
+    description: Add durations in whole milliseconds, alternating off and on, starting with off. Requires an explicit channel name. On Android 8.0+, set it on the first notification to a new channel; it does not overwrite existing channel settings.
+    required: false
+    example: |-
+      - duration_ms: 0
+      - duration_ms: 250
+      - duration_ms: 100
+      - duration_ms: 250
+    selector:
+      object:
+        multiple: true
+        fields:
+          duration_ms:
+            label: Duration
+            required: true
+            selector:
+              number:
+                min: 0
+                step: 1
+                mode: box
+                unit_of_measurement: ms
+  data_led_color:
+    name: Android Only - Notification channel LED color (Optional)
+    description: Pick an RGB color for a compatible notification light. Requires an explicit channel name. On Android 8.0+, set it on the first notification to a new channel; removing and reusing a channel does not reset it.
+    required: false
+    example: "[45, 245, 109]"
+    selector:
+      color_rgb:
   data_tag:
     name: Notification tag (Optional)
     description: Replace an existing notification by using a tag for the notification. All subsequent notifications will take the place of a notification with the same tag. Custom values are allowed.
@@ -1205,6 +1297,62 @@ fields:
 sequence:
   - alias: Validate notification inputs
     parallel:
+      - alias: Validate Android notification channel settings
+        sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ (data_vibration_pattern is defined or data_led_color is defined) and
+                     (data_channel is not defined or data_channel is not string or data_channel | trim == '') }}
+            then:
+              - stop: "data_vibration_pattern and data_led_color require a non-empty data_channel."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {% set ns = namespace(invalid=false) %}
+                  {% if data_vibration_pattern is defined %}
+                    {% if data_vibration_pattern is not sequence or data_vibration_pattern is string or
+                          data_vibration_pattern is mapping or data_vibration_pattern | length == 0 %}
+                      {% set ns.invalid = true %}
+                    {% else %}
+                      {% for row in data_vibration_pattern %}
+                        {% if row is not mapping or row | length != 1 or 'duration_ms' not in row or
+                              row.duration_ms is boolean or row.duration_ms is not number or
+                              not (0 <= row.duration_ms <= 9223372036854775807) or
+                              row.duration_ms != row.duration_ms | int %}
+                          {% set ns.invalid = true %}
+                        {% endif %}
+                      {% endfor %}
+                    {% endif %}
+                  {% endif %}
+                  {{ ns.invalid }}
+            then:
+              - stop: "data_vibration_pattern must be a non-empty list of duration_ms entries with non-negative whole milliseconds within Android's duration range."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_led_color is defined and
+                     (data_led_color is not sequence or data_led_color is string or
+                      data_led_color is mapping or data_led_color | length != 3 or
+                      data_led_color | select('integer') | list | length != 3 or
+                      data_led_color | min < 0 or data_led_color | max > 255) }}
+            then:
+              - stop: "data_led_color must be an RGB list of three integers between 0 and 255."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ (data_vibration_pattern is defined or data_led_color is defined) and
+                     data_device_ring is defined and data_device_ring | lower == 'on' and
+                     not bool(notify_tts | default(false), false) and
+                     not bool(data_channel_remove | default(false), false) and
+                     notify_message | default('') | lower not in ['tts', 'clear_notification', 'remove_channel'] and
+                     data_channel | default('') != 'alarm_stream' }}
+            then:
+              - stop: "Device Ring On uses the alarm_stream channel. Turn Device Ring off or explicitly select alarm_stream to set channel defaults."
+                error: true
       - alias: Validate Live Activity / Live Update
         sequence:
           - if:
@@ -1773,6 +1921,15 @@ sequence:
               {%- set data_importance="high" -%}
               {%- endif -%}
               {%- endif -%}
+              {%- if manufacturer!="Apple" and notify_message | lower not in ['tts','clear_notification','remove_channel'] -%}
+              {%- if data_vibration_pattern is defined -%}
+              {%- set pattern = data_vibration_pattern | map(attribute='duration_ms') | map('int') | join(', ') -%}
+              {%- set ns.data=ns.data+[("vibrationPattern",pattern)] -%}
+              {%- endif -%}
+              {%- if data_led_color is defined -%}
+              {%- set ns.data=ns.data+[("ledColor",rgb_to_hex(data_led_color))] -%}
+              {%- endif -%}
+              {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/notifications-basic#notification-icon -#}
               {#- making sure that the value contains mdi: , otherwise skipping -#}
               {%- if manufacturer!="Apple" and data_notification_icon is defined and ([data_notification_icon]|select("search","mdi:")|list)|count==1 -%}
@@ -2210,6 +2367,10 @@ sequence:
                       {%- set servicedata=dict((servicedata),**({'message':'TTS'})) -%}
                       {%- endif -%}
 
+                      {%- if 'vibrationPattern' in servicedata.data or 'ledColor' in servicedata.data -%}
+                      {%- set car_data=dict.from_keys(servicedata.data.items() | rejectattr('0','in',['vibrationPattern','ledColor']) | list) -%}
+                      {%- set servicedata=dict(servicedata, data=car_data) -%}
+                      {%- endif -%}
                       {#- Finally remove the old title from the dict -#}
                       {%- set servicedata=dict.from_keys(servicedata.items()|rejectattr('0','in','title')|list)%}
 

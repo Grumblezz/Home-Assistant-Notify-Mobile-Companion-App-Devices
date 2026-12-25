@@ -216,6 +216,42 @@ For a Live Activity or Live Update, use `data_notification_icon` and set
 The communication toggle and URL icon do not apply. Use
 `data_background_color` separately for the iOS Lock Screen card.
 
+### Android notification channel settings
+
+On Android 8.0+, send the first notification to a new, explicitly named
+channel to set its vibration pattern and notification LED color. The settings
+belong to the channel on each device, not to individual notifications:
+
+```yaml
+action: script.notify_devices
+data:
+  notify_message: Someone is at the door
+  data_channel: Doorbell alerts
+  data_vibration_pattern:
+    - duration_ms: 0
+    - duration_ms: 250
+    - duration_ms: 100
+    - duration_ms: 250
+  data_led_color: [45, 245, 109]
+```
+
+Use either option or both. Add one numeric `duration_ms` entry per interval in
+the vibration pattern. Use non-negative whole milliseconds alternating off and
+on, with `0` as the first value to start immediately. The script converts the
+entries to the comma-separated string the Companion App expects.
+Choose the LED color with the RGB picker or pass `[red, green, blue]` values
+from 0 to 255 in YAML. The script sends a hex color to Android; the device
+needs a compatible notification light. Apple devices receive neither setting. Android versions
+before 8.0 have no channels, so these settings are not saved as channel defaults.
+
+To change an existing channel, use Android's notification settings where
+available or choose a new channel name. Removing and reusing a channel
+restores its settings rather than resetting them. The existing `data_importance`
+option is unchanged; the Companion App can lower a channel's importance if the
+user has not modified the channel settings. Device Ring `On` uses `alarm_stream`
+for non-TTS notifications; turn it off to set defaults for another channel.
+See the [Companion App channel documentation](https://companion.home-assistant.io/docs/notifications/notifications-basic/#notification-channels).
+
 ### Android progress notifications
 
 Use `data_progress` to send a whole-number percentage from 0 to 100. Without
@@ -251,6 +287,8 @@ sent. Setting either toggle to `false` has the same effect as omitting it.
 
 Add `data_progress_style` to a `data_progress` notification on Android 16 or
 later with a Companion App version that supports beta progress styling.
+In the action editor, add segment and milestone rows, select MDI icons, and
+enter optional hex colors. The YAML field names and format are the same.
 This example sends 75%, or 45 out of 60 units:
 
 ```yaml
