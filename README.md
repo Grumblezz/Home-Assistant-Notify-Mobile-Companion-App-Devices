@@ -464,6 +464,22 @@ Actionable notifications are a unique type of notification as they allow the use
 
 Read the [actionable notifications documentation](https://companion.home-assistant.io/docs/notifications/actionable-notifications#building-actionable-notifications).
 
+In the visual editor for `script.notify_devices`, use **Custom Actions** to
+add, edit, remove, or reorder notification buttons. Enter an **Action ID** and
+**Button title** for each row. Choose `URI`, `CALL`, `OPEN`, or `REPLY` from
+the dropdown, or type a custom action ID. Leave optional fields unset if you
+don't need them. For an Android navigation button, use `URI` as the action ID. The URI
+field accepts dashboard paths (such as `/lovelace/overview`) as well as web
+URLs and supported app-specific schemes.
+
+Requiring device unlock is supported on iOS and Android 12 or later. On iOS,
+providing a URI opens the app in the foreground. Button icons use `sfsymbols:`
+names and require iOS 15 and Companion App 2021.10 or later.
+
+To edit keys not shown in the form, switch the script call to **Edit in YAML**.
+Existing YAML calls still use `data_actions` as an ordered list of mappings,
+as shown below.
+
 **This script filters the actions per device. This means you can send information to Android and iOS device simultaneously 🙂 .**
 
 ```yaml

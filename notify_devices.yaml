@@ -1284,16 +1284,74 @@ fields:
         multiple: false
   data_actions:
     name: Custom Actions (Optional)
-    example: |-
-      - action: "ALARM" # The key you are sending for the event
-        title: "Sound Alarm" # The button title
-      - action: "URI" # Must be set to URI if you plan to use a URI
-        title: "Open Url"
-        uri: "https://google.com" # URL to open when action is selected, can also be a lovelace view/dashboard
-    description: See [building-actionable-notifications](https://companion.home-assistant.io/docs/notifications/actionable-notifications#building-actionable-notifications)
+    description: |-
+      Add, edit, or reorder notification buttons. Each button needs an action ID and a title.
+      On Android, use the URI action ID for links. Use REPLY to prompt for text.
+      Requiring device unlock needs Android 12 or later on Android. iOS button icons use SF Symbols (for example, sfsymbols:bell).
+      Use the action's YAML editor for advanced keys.
+      See [actionable notifications](https://companion.home-assistant.io/docs/notifications/actionable-notifications#building-actionable-notifications).
     required: false
     selector:
       object:
+        multiple: true
+        label_field: title
+        fields:
+          action:
+            label: Action ID
+            required: true
+            selector:
+              select:
+                options:
+                  - URI
+                  - CALL
+                  - OPEN
+                  - REPLY
+                custom_value: true
+          title:
+            label: Button title
+            required: true
+            selector:
+              text:
+          uri:
+            label: URI (dashboard path, URL, or app link)
+            selector:
+              text:
+          behavior:
+            label: Reply behavior
+            selector:
+              select:
+                options:
+                  - value: textInput
+                    label: Prompt for text
+          authenticationRequired:
+            label: Require device unlock
+            selector:
+              boolean:
+          activationMode:
+            label: Activation mode (iOS)
+            selector:
+              select:
+                options:
+                  - value: foreground
+                    label: Open app
+                  - value: background
+                    label: Fire event in background
+          destructive:
+            label: Destructive appearance (iOS)
+            selector:
+              boolean:
+          textInputButtonTitle:
+            label: Reply submit button title (iOS)
+            selector:
+              text:
+          textInputPlaceholder:
+            label: Reply placeholder (iOS)
+            selector:
+              text:
+          icon:
+            label: SF Symbols button icon (iOS)
+            selector:
+              text:
 sequence:
   - alias: Validate notification inputs
     parallel:
