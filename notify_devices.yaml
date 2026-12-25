@@ -81,6 +81,7 @@ blueprint:
      * https://www.home-assistant.io/integrations/nest/
     Examples:
      * data_camera: camera.name
+     * data_camera: image.name
      * data_camera: /api/nest/event_media/{\{trigger.event.data.device_id}}/{\{trigger.event.data.nest_event_id}}/thumbnail
      * data_camera: /api/nest/event_media/{\{trigger.event.data.device_id}}/{\{trigger.event.data.nest_event_id}}
      * data_camera: /media/local/video.mp4
@@ -1253,13 +1254,40 @@ fields:
         custom_value: false
         multiple: true
   data_camera:
-    name: Camera (Optional)
-    description: The camera which creates the snapshot
+    name: Camera or image entity (Optional)
+    description: Select a camera for an Android snapshot or iOS stream, or select an image entity for a still image on both platforms. Existing media paths and URLs can still be supplied in YAML.
     required: false
     selector:
       entity:
         filter:
-          domain: camera
+          domain: [camera, image]
+  data_ios_attachment:
+    name: iOS attachment options (Optional)
+    description: >-
+      Optional settings for standard iOS notifications. An HTTP(S) URL or Home Assistant path
+      overrides an image, video, or audio attachment. Leave it unset to use data_camera.
+      Enter a file extension without a dot (for example, jpg) only when it cannot be inferred.
+      Downloading only when viewed requires iOS Companion App 2021.5 or later.
+    required: false
+    selector:
+      object:
+        fields:
+          url:
+            label: Override URL
+            selector:
+              text:
+          content-type:
+            label: File extension
+            selector:
+              text:
+          hide-thumbnail:
+            label: Hide thumbnail
+            selector:
+              boolean:
+          lazy:
+            label: Download only when viewed
+            selector:
+              boolean:
   data_clickaction:
     name: Entity ID to navigate to (Optional)
     description: The Entity to navigate to when clicking on the notification
@@ -1531,6 +1559,28 @@ sequence:
                           and data_icon_url == data_icon_url | trim)) }}
             then:
               - stop: "data_icon_url must be an HTTP(S) URL or a Home Assistant path beginning with a single slash."
+                error: true
+      - alias: Validate iOS attachment options
+        sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {% if data_ios_attachment is not defined %}
+                    {{ false }}
+                  {% elif data_ios_attachment is not mapping %}
+                    {{ true }}
+                  {% else %}
+                    {% set options = data_ios_attachment %}
+                    {{ options | reject('in', ['url', 'content-type', 'hide-thumbnail', 'lazy']) | list | count > 0 or
+                       ('url' in options and (options['url'] is not string or
+                        not options['url'] | regex_match('^(?:https?://[^/\\s?#]+|/(?!/)[^\\s/?#])[^\\s]*$', ignorecase=true))) or
+                       ('content-type' in options and (options['content-type'] is not string or
+                        not options['content-type'] | regex_match('^[a-z0-9]+\\Z', ignorecase=true))) or
+                       ('hide-thumbnail' in options and options['hide-thumbnail'] is not boolean) or
+                       ('lazy' in options and options['lazy'] is not boolean) }}
+                  {% endif %}
+            then:
+              - stop: "data_ios_attachment must be a mapping with an HTTP(S) URL or Home Assistant path, a file extension without a dot, and boolean hide-thumbnail and lazy options, as applicable."
                 error: true
       - alias: Validate progress
         sequence:
@@ -2202,7 +2252,9 @@ sequence:
               {%- if data_camera is defined -%}
               {#- * data_camera: camera.name -#}
               {%- set attachment=[] -%}
-              {%- if states(data_camera)!="unknown" -%}
+              {%- if data_camera is string and data_camera | regex_match('^image\\.[a-z0-9_]+\\Z') -%}
+                {%- set attachment=[("image","/api/image_proxy/"~data_camera)] -%}
+              {%- elif states(data_camera)!="unknown" -%}
                 {%- if manufacturer!="Apple" -%}
                 {#- https://companion.home-assistant.io/docs/notifications/notification-attachments#automatic-snapshots -#}
                 {%- set attachment=[("image","/api/camera_proxy/"~data_camera)] -%}
@@ -2259,6 +2311,11 @@ sequence:
               {%- set attachment=[("image",data_camera)] -%}
               {%- endif -%}
               {%- set ns.data=ns.data+attachment -%}
+              {%- endif -%}
+              {%- if manufacturer=="Apple" and not live_notification and
+                notify_message | lower not in ['tts','clear_notification','remove_channel'] and
+                data_ios_attachment is defined and data_ios_attachment -%}
+              {%- set ns.data=ns.data+[("attachment",data_ios_attachment)] -%}
               {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/notification-sounds -#}
               {#- https://companion.home-assistant.io/docs/notifications/notifications-basic#sounds -#}

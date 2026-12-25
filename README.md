@@ -403,8 +403,11 @@ data:
 
 ### Example 4
 
-Send a notification with camera image file. The data_camera can accept various
-options, but the results are different for Android or iOS.
+Attach media to a notification. Select a camera or an image entity in the
+editor, or pass a media path or URL as `data_camera` in YAML. Android uses a
+snapshot for `camera.*`; iOS can show a stream if the camera supports MJPEG.
+An `image.*` entity sends a still image to both platforms via
+`/api/image_proxy/<entity_id>`. Existing Nest event media paths still work.
 
 **More information:**
 
@@ -414,6 +417,7 @@ options, but the results are different for Android or iOS.
 **Examples:**
 
 * data_camera: camera.name
+* data_camera: image.name
 * data_camera: /api/nest/event_media/{\{trigger.event.data.device_id}}/{\{trigger.event.data.nest_event_id}}/thumbnail
 * data_camera: /api/nest/event_media/{\{trigger.event.data.device_id}}/{\{trigger.event.data.nest_event_id}}
 * data_camera: /media/local/video.mp4
@@ -451,6 +455,35 @@ data:
   data_camera: >- 
     /api/nest/event_media/{{trigger.event.data.device_id}}/{{trigger.event.data.nest_event_id}}/thumbnail
 ```
+
+For standard iOS notifications, **iOS attachment options** controls how the
+app displays and downloads the media. Options are independent and omitted by
+default. Android ignores these settings and still uses `data_camera`.
+
+```yaml
+action: script.notify_devices
+data:
+  notify_devices: ["<ios_test_device_id>", "<android_test_device_id>"]
+  notify_message: Latest package image
+  data_camera: image.package
+  data_ios_attachment:
+    hide-thumbnail: true
+    lazy: true
+```
+
+Set `url` to an HTTP(S) URL or a Home Assistant path to override `image`,
+`video`, or `audio` on iOS. Set `content-type` to a file extension without a dot
+(for example, `jpg`) if it cannot be inferred. For a camera stream,
+`content-type` and `hide-thumbnail` can control its preview.
+`hide-thumbnail` shows the media only after expansion; `lazy` defers
+downloading until the notification is viewed and requires iOS Companion App
+2021.5 or later.
+
+The device must be able to reach the media when downloading it. For private
+files, prefer authenticated `/media/local/...` over public `/local/...`.
+The [Companion media limits](https://companion.home-assistant.io/docs/notifications/notification-attachments/#supported-media-types)
+are 10 MB for images (JPEG, GIF, PNG), 50 MB for videos (MPEG, MPEG2, MPEG4,
+AVI), and 5 MB for audio (AIFF, WAV, MP3, MPEG4 Audio; iOS only).
 
 ### Example 5
 
