@@ -280,15 +280,22 @@ max: 10
 icon: mdi:cellphone-message
 
 fields:
+  notify_message:
+    name: "Message & Recipients: Notification message"
+    description: Notification message
+    required: true
+    example: There is somebody at the door!
+    selector:
+      template:
   notify_title:
-    name: Notification title (Optional)
+    name: "Message & Recipients: Notification title"
     description: Notification title
     required: false
     example: Motion • Frontdoor
     selector:
       template:
   data_subtitle:
-    name: Notification Subtitle / subject (Optional)
+    name: "Message & Recipients: Notification subtitle/subject"
     description: Subtitles and subjects are secondary headings
     required: false
     example: Subtitle goes here
@@ -296,15 +303,8 @@ fields:
       text:
         multiline: false
         type: text
-  notify_message:
-    name: Notification message
-    description: Notification message
-    required: true
-    example: There is somebody at the door!
-    selector:
-      template:
   notify_devices:
-    name: Device to notify
+    name: "Message & Recipients: Send to selected mobile devices"
     description: Device needs to run the official Home Assistant app to receive notifications. If not specified, then all devices are used.
     required: false
     selector:
@@ -313,7 +313,7 @@ fields:
           - integration: mobile_app
         multiple: true
   filter_zones:
-    name: Device(s) to notify in a zone
+    name: "Message & Recipients: Include selected mobile devices in selected zones"
     description: Only include devices that are in the specified zone(s). The device needs to run the official Home Assistant app to receive notifications. If not specified, then all devices are used.
     selector:
       entity:
@@ -322,7 +322,7 @@ fields:
           domain: zone
     required: false
   exclude_notify_devices:
-    name: Exclude Device to notify
+    name: "Message & Recipients: Exclude sending to selected mobile devices"
     description: Exclude devices that should NOT(!) be notified. Device needs to run the official Home Assistant app to receive notifications. If not specified, then all devices are used.
     required: false
     selector:
@@ -331,7 +331,7 @@ fields:
           - integration: mobile_app
         multiple: true
   notify_home_or_away:
-    name: Notify those that are Home or Away?
+    name: "Message & Recipients: Filter devices by home/away state"
     description: |-
       With this option you can filter the devices based on their location. 
       • Select `Home` when you only want to notify those devices that are in the zone Home.
@@ -350,42 +350,296 @@ fields:
           - Away
           - Both
           - Prefer Home otherwise Away
+  notify_when_schedule_is_on:
+    name: "Scheduling & Priority: Send only when schedule is 'on'"
+    description: Only send the notification when the schedule entity is 'on', otherwise the notification is NOT send
+    required: false
+    example: "schedule.vacuum_robot"
+    selector:
+      entity:
+        multiple: false
+        filter:
+          - domain: schedule
+  notify_when_schedule_is_off:
+    name: "Scheduling & Priority: Send only when schedule is 'off'"
+    description: Only send the notification when the schedule entity is 'off', otherwise the notification is NOT send
+    required: false
+    example: "schedule.do_not_disturb"
+    selector:
+      entity:
+        multiple: false
+        filter:
+          - domain: schedule
+  data_importance:
+    name: "Scheduling & Priority: Android ONLY - Notification channel importance"
+    description: Notifications will appear immediately in most cases. However, in some cases (such as phone being stationary or when screen has been turned off for prolonged period of time) and this is to override that default behavior
+    required: false
+    example: high
+    selector:
+      select:
+        options:
+          - high
+          - low
+          - max
+          - min
+          - default
   data_notification_icon:
-    name: Material Design notification icon (Optional)
+    name: "Appearance & Media: MDI icon or status/sender icon"
     description: Android status bar, iOS Live Activity, or titled iOS notification with the communication icon enabled.
     required: false
     example: mdi:motion-outline
     selector:
       icon:
   data_notification_color:
-    name: Notification icon color or iOS sender icon background (Optional)
+    name: "Appearance & Media: Icon tint or iOS sender background"
     description: Android notification tint, default iOS Live Activity MDI tint, or background behind an iOS communication MDI icon.
     required: false
     example: "[255,0,0]"
     selector:
       color_rgb:
-  data_ios_communication_icon:
-    name: iOS Only - Use a communication icon (Optional)
-    description: Show the supplied MDI icon or icon URL as the sender avatar on a standard notification with a non-empty title.
-    required: false
-    selector:
-      boolean:
-  data_notification_icon_color:
-    name: iOS Only - Material Design icon glyph color (Optional)
-    description: Tint the MDI glyph on a Live Activity or communication notification. Overrides the shared tint on a Live Activity. Does not tint an icon URL.
-    required: false
-    example: "[255,255,255]"
-    selector:
-      color_rgb:
   data_icon_url:
-    name: Standard notification icon image URL (Optional)
+    name: "Appearance & Media: Standard notification icon URL/image"
     description: Public HTTP(S) image URL or Home Assistant path. iOS requires the communication icon option and a title. On Android, an image attachment takes precedence.
     required: false
     example: /local/icons/laundry.png
     selector:
       text:
+  data_ios_communication_icon:
+    name: "Appearance & Media: iOS ONLY - Sender/communication icon mode"
+    description: Show the supplied MDI icon or icon URL as the sender avatar on a standard notification with a non-empty title.
+    required: false
+    selector:
+      boolean:
+  data_notification_icon_color:
+    name: "Appearance & Media: iOS ONLY - iOS MDI glyph tint"
+    description: Tint the MDI glyph on a Live Activity or communication notification. Overrides the shared tint on a Live Activity. Does not tint an icon URL.
+    required: false
+    example: "[255,255,255]"
+    selector:
+      color_rgb:
+  data_camera:
+    name: "Appearance & Media: Camera/image entity or media source"
+    description: Select a camera for an Android snapshot or iOS stream, or select an image entity for a still image on both platforms. Existing media paths and URLs can still be supplied in YAML.
+    required: false
+    selector:
+      entity:
+        filter:
+          domain: [camera, image]
+  data_ios_attachment:
+    name: "Appearance & Media: iOS ONLY - iOS attachment URL/options"
+    description: >-
+      Optional settings for standard iOS notifications. An HTTP(S) URL or Home Assistant path
+      overrides an image, video, or audio attachment. Leave it unset to use data_camera.
+      Enter a file extension without a dot (for example, jpg) only when it cannot be inferred.
+      Downloading only when viewed requires iOS Companion App 2021.5 or later.
+    required: false
+    selector:
+      object:
+        fields:
+          url:
+            label: Override URL
+            selector:
+              text:
+          content-type:
+            label: File extension
+            selector:
+              text:
+          hide-thumbnail:
+            label: Hide thumbnail
+            selector:
+              boolean:
+          lazy:
+            label: Download only when viewed
+            selector:
+              boolean:
+  data_clickaction:
+    name: "Actions & Navigation: Navigate to an entity"
+    description: The Entity to navigate to when clicking on the notification
+    required: false
+    selector:
+      entity:
+  data_clickaction_url:
+    name: "Actions & Navigation: Navigate to a URL/app/deep link"
+    description: The URL to navigate to when clicking on the notification (custom values allowed)
+    required: false
+    example: /lovelace/
+    selector:
+      select:
+        options:
+          - Enter an custom value
+          - /lovelace/
+          - "app://com.twitter.android"
+          - "settings://notification_history"
+          - "intent://scan/#Intent;scheme=zxing;package=com.google.zxing.client.android;end"
+          - "deep-link://example://link/to/content"
+        custom_value: true
+        multiple: false
+  data_actions:
+    name: "Actions & Navigation: Add/reorder notification action buttons"
+    description: |-
+      Add, edit, or reorder notification buttons. Each button needs an action ID and a title.
+      On Android, use the URI action ID for links. Use REPLY to prompt for text.
+      Requiring device unlock needs Android 12 or later on Android. iOS button icons use SF Symbols (for example, sfsymbols:bell).
+      Use the action's YAML editor for advanced keys.
+      See [actionable notifications](https://companion.home-assistant.io/docs/notifications/actionable-notifications#building-actionable-notifications).
+    required: false
+    selector:
+      object:
+        multiple: true
+        label_field: title
+        fields:
+          action:
+            label: Action ID
+            required: true
+            selector:
+              select:
+                options:
+                  - URI
+                  - CALL
+                  - OPEN
+                  - REPLY
+                custom_value: true
+          title:
+            label: Button title
+            required: true
+            selector:
+              text:
+          uri:
+            label: URI (dashboard path, URL, or app link)
+            selector:
+              text:
+          behavior:
+            label: Reply behavior
+            selector:
+              select:
+                options:
+                  - value: textInput
+                    label: Prompt for text
+          authenticationRequired:
+            label: Require device unlock
+            selector:
+              boolean:
+          activationMode:
+            label: Activation mode (iOS)
+            selector:
+              select:
+                options:
+                  - value: foreground
+                    label: Open app
+                  - value: background
+                    label: Fire event in background
+          destructive:
+            label: Destructive appearance (iOS)
+            selector:
+              boolean:
+          textInputButtonTitle:
+            label: Reply submit button title (iOS)
+            selector:
+              text:
+          textInputPlaceholder:
+            label: Reply placeholder (iOS)
+            selector:
+              text:
+          icon:
+            label: SF Symbols button icon (iOS)
+            selector:
+              text:
+  data_shortcut:
+    name: "Actions & Navigation: iOS ONLY - Run a named Shortcut"
+    description: |-
+      Run a named iOS Shortcut when this notification is tapped. The Shortcut name
+      must match an installed Shortcut. Additional input values must be strings.
+      Setting ignore_result to a non-empty string prevents reopening Home Assistant
+      and suppresses the ios.shortcut_run event. This option is only sent to iOS.
+      See https://companion.home-assistant.io/docs/integrations/siri-shortcuts/#executing-a-shortcut-via-home-assistant-notifications
+    required: false
+    selector:
+      object:
+        fields:
+          name:
+            label: Shortcut name
+            required: true
+            selector:
+              text:
+          inputs:
+            label: Shortcut inputs (mapping of string values)
+            selector:
+              object:
+          ignore_result:
+            label: Ignore result (for example, ignore)
+            selector:
+              text:
+  data_group:
+    name: "Grouping & Timers: Notification grouping"
+    description: Combine notification together visually. Custom values are allowed.
+    required: false
+    example: Motion
+    selector:
+      select:
+        options:
+          - Enter an custom value
+          - Alarm
+          - Example
+          - Motion
+        custom_value: true
+        multiple: false
+  data_tag:
+    name: "Grouping & Timers: Replace/update notifications"
+    description: Replace an existing notification by using a tag for the notification. All subsequent notifications will take the place of a notification with the same tag. Custom values are allowed.
+    required: false
+    example: backyard-motion-detected
+    selector:
+      select:
+        options:
+          - Enter an custom value
+          - backyard-motion-detected
+          - alarm
+          - doorbell
+          - updates
+          - motion
+          - cover
+          - fan
+          - notification-progress
+        custom_value: true
+        multiple: false
+  data_tag_clear_notification:
+    name: "Grouping & Timers: Clear notifications by tag"
+    description: |-
+      Removes the notification(s) with a certain tag (see Notification tag `data_tag`). 
+      To remove/clear the persistent notification(s): Use Notification tag `data_tag: persistant`. *WARNING* The Notification Message (`notify_message`) will be ignored/overwritten.
+    required: false
+    example: >-
+      True
+    selector:
+      boolean:
+  data_chronometer_enable:
+    name: "Grouping & Timers: Enable absolute Android/iOS timer"
+    description: Show a count-up or countdown timer using data_chronometer. On iOS this requires data_live_update true.
+    required: false
+    example: >-
+      true
+    selector:
+      boolean:
+  data_chronometer:
+    name: "Grouping & Timers: Absolute timestamp"
+    example: '"{{now()+timedelta(minutes=1)}}"'
+    description: Sets the Android notification timestamp. Enable the timer below to count from or to this time on Android or in an iOS Live Activity. Do not combine with data_chronometer_seconds.
+    required: false
+    selector:
+      datetime:
+  data_chronometer_seconds:
+    name: "Grouping & Timers: Relative countdown duration"
+    description: Start a countdown from a positive whole number of seconds. Requires data_live_update true. Do not combine with data_chronometer.
+    required: false
+    example: 2700
+    selector:
+      number:
+        min: 1
+        step: 1
+        mode: box
+        unit_of_measurement: s
   data_progress:
-    name: Android Only - Notification progress (Optional)
+    name: "Progress Bars: Android ONLY - Percentage progress bar"
     description: Progress percentage from 0 to 100. Set a unique notification tag (data_tag) and reuse it for updates and removal; otherwise they may not target the existing notification.
     required: false
     example: "50"
@@ -397,13 +651,13 @@ fields:
         unit_of_measurement: "%"
         mode: slider
   data_progress_indeterminate:
-    name: Android Only - Indeterminate notification progress (Optional)
+    name: "Progress Bars: Android ONLY - Indeterminate progress bar"
     description: Show an animated progress bar when the percentage is unknown. Reuse the same notification tag (data_tag) for updates. Do not combine with a progress value or progress removal.
     required: false
     selector:
       boolean:
   data_progress_style:
-    name: Android 16+ Only - Notification progress styling (Optional)
+    name: "Progress Bars: Android ONLY - Android 16 segment/milestone/icon styling"
     description: Use with data_progress. Add segments, milestone points, or MDI icons. Enter optional colors as hex strings. Reuse data_tag for updates.
     required: false
     selector:
@@ -472,66 +726,76 @@ fields:
             selector:
               text:
   data_progress_remove:
-    name: Android Only - Remove notification progress (Optional)
+    name: "Progress Bars: Android ONLY - Remove progress bar"
     description: Remove the progress bar from the existing notification. Use the same notification tag (data_tag) as the original notification. Do not combine with a progress value or indeterminate progress.
     required: false
     selector:
       boolean:
-  notify_tts:
-    name: Android Only - Notify using TTS
-    description: |-
-      Get your (Andriod) device to speak the notification.
-      Use the notification message (`notify_message`), required when used with TTS.
-      **NOTE** The Notification title (`notify_title`) will be ignored
+  data_progress_bar_color:
+    name: "Progress Bars: iOS ONLY - Live Activity progress tint"
+    description: Pick the progress bar tint. Falls back to the app's icon tint.
     required: false
+    example: "[76, 175, 80]"
     selector:
-      boolean:
-  notify_tts_in_car:
-    name: Android Only - Notify using TTS whilst using Andriod Auto? (Optional)
-    description: |-
-      Upgrade the notification message to a TTS message, when the `binary_sensor.###_android_auto` is `on`.
-      This can be useful whilst driving with Android Auto that the notification that you are sending is announched via TTS.
+      color_rgb:
+  data_progress_bar_direction:
+    name: "Progress Bars: iOS ONLY - Live Activity fill direction"
+    description: Increasing fills the bar and decreasing drains it. Does not change the timer value.
     required: false
-    example: >-
-      true
-    selector:
-      boolean:
-  notify_when_schedule_is_on:
-    name: Only send when the Schedule is ON
-    description: Only send the notification when the schedule entity is 'on', otherwise the notification is NOT send
-    required: false
-    example: "schedule.vacuum_robot"
-    selector:
-      entity:
-        multiple: false
-        filter:
-          - domain: schedule
-  notify_when_schedule_is_off:
-    name: Only send when the Schedule is OFF
-    description: Only send the notification when the schedule entity is 'off', otherwise the notification is NOT send
-    required: false
-    example: "schedule.do_not_disturb"
-    selector:
-      entity:
-        multiple: false
-        filter:
-          - domain: schedule
-  data_group:
-    name: Notification grouping (Optional)
-    description: Combine notification together visually. Custom values are allowed.
-    required: false
-    example: Motion
+    example: increasing
     selector:
       select:
         options:
-          - Enter an custom value
-          - Alarm
-          - Example
-          - Motion
-        custom_value: true
-        multiple: false
+          - increasing
+          - decreasing
+  data_live_update:
+    name: "Live Updates: Start or update a Live Activity/Live Update"
+    description: true starts or updates a Live Activity/Live Update. false sends live_update false. Both require a valid notification tag (data_tag). Android true updates require a notification title.
+    required: false
+    example: true
+    selector:
+      boolean:
+  data_critical_text:
+    name: "Live Updates: Live status text"
+    description: Short supplementary status for data_live_update true. On Android, a running timer replaces the status text in the status bar chip.
+    required: false
+    example: Rinsing
+    selector:
+      text:
+  data_silent:
+    name: "Live Updates: iOS ONLY - Quiet iOS Live Activity update"
+    description: Sends iOS Live Activity updates without sound. iOS may delay or batch them. Has no effect on the initial alert.
+    required: false
+    example: true
+    selector:
+      boolean:
+  data_background_color:
+    name: "Live Updates: iOS ONLY - Live Activity background"
+    description: Pick the Lock Screen card background. Defaults to black.
+    required: false
+    example: "[16, 24, 32]"
+    selector:
+      color_rgb:
+  data_text_color:
+    name: "Live Updates: iOS ONLY - Live Activity text"
+    description: Pick the Lock Screen text color. If omitted, the app chooses a contrasting color.
+    required: false
+    example: "[255, 255, 255]"
+    selector:
+      color_rgb:
+  data_relevance_score:
+    name: "Live Updates: iOS ONLY - Live Activity priority"
+    description: Higher scores prioritize an activity. New activities default to 0.5. Repeat the score on updates that should keep the same priority.
+    required: false
+    example: 0.8
+    selector:
+      number:
+        min: 0
+        max: 1
+        step: any
+        mode: box
   data_channel:
-    name: Android Only - Notification channel (Optional)
+    name: "Platform-specific: Android ONLY - Select/create notification channel"
     description: |-
       Notification channels allows users to separate their notifications easily (i.e. alarm vs laundry) so they can customize aspects like what type of sound is made and a lot of other device specific features.
       Devices running Android 8.0+ are able to create and manage notification channels on the fly using automations.
@@ -558,7 +822,7 @@ fields:
         custom_value: true
         multiple: false
   data_channel_remove:
-    name: Android Only - Removing a Notification channel (Optional)
+    name: "Platform-specific: Android ONLY - Remove a notification channel"
     description: |-
       If you wish to remove a channel. Depending on when you installed the app you may want to enable this option with the Notification channel (`data_channel`) `default` to clean up the old default channel
       *WARNING* The Notification Message (`notify_message`) will be ignored/overwritten.
@@ -568,7 +832,7 @@ fields:
     selector:
       boolean:
   data_vibration_pattern:
-    name: Android Only - Notification channel vibration pattern (Optional)
+    name: "Platform-specific: Android ONLY - Channel vibration pattern"
     description: Add durations in whole milliseconds, alternating off and on, starting with off. Requires an explicit channel name. On Android 8.0+, set it on the first notification to a new channel; it does not overwrite existing channel settings.
     required: false
     example: |-
@@ -590,106 +854,33 @@ fields:
                 mode: box
                 unit_of_measurement: ms
   data_led_color:
-    name: Android Only - Notification channel LED color (Optional)
+    name: "Platform-specific: Android ONLY - Channel LED color"
     description: Pick an RGB color for a compatible notification light. Requires an explicit channel name. On Android 8.0+, set it on the first notification to a new channel; removing and reusing a channel does not reset it.
     required: false
     example: "[45, 245, 109]"
     selector:
       color_rgb:
-  data_tag:
-    name: Notification tag (Optional)
-    description: Replace an existing notification by using a tag for the notification. All subsequent notifications will take the place of a notification with the same tag. Custom values are allowed.
-    required: false
-    example: backyard-motion-detected
-    selector:
-      select:
-        options:
-          - Enter an custom value
-          - backyard-motion-detected
-          - alarm
-          - doorbell
-          - updates
-          - motion
-          - cover
-          - fan
-          - notification-progress
-        custom_value: true
-        multiple: false
-  data_live_update:
-    name: Live Activity / Live Update (Optional)
-    description: true starts or updates a Live Activity/Live Update. false sends live_update false. Both require a valid notification tag (data_tag). Android true updates require a notification title.
-    required: false
-    example: true
-    selector:
-      boolean:
-  data_critical_text:
-    name: Live Activity / Live Update - Status Text (Optional)
-    description: Short supplementary status for data_live_update true. On Android, a running timer replaces the status text in the status bar chip.
-    required: false
-    example: Rinsing
-    selector:
-      text:
-  data_silent:
-    name: iOS Live Activity - Quiet Updates (Optional)
-    description: Sends iOS Live Activity updates without sound. iOS may delay or batch them. Has no effect on the initial alert.
-    required: false
-    example: true
-    selector:
-      boolean:
-  data_background_color:
-    name: iOS Live Activity - Background Color (Optional)
-    description: Pick the Lock Screen card background. Defaults to black.
-    required: false
-    example: "[16, 24, 32]"
-    selector:
-      color_rgb:
-  data_text_color:
-    name: iOS Live Activity - Text Color (Optional)
-    description: Pick the Lock Screen text color. If omitted, the app chooses a contrasting color.
-    required: false
-    example: "[255, 255, 255]"
-    selector:
-      color_rgb:
-  data_progress_bar_color:
-    name: iOS Live Activity - Progress Bar Color (Optional)
-    description: Pick the progress bar tint. Falls back to the app's icon tint.
-    required: false
-    example: "[76, 175, 80]"
-    selector:
-      color_rgb:
-  data_progress_bar_direction:
-    name: iOS Live Activity - Progress Bar Direction (Optional)
-    description: Increasing fills the bar and decreasing drains it. Does not change the timer value.
-    required: false
-    example: increasing
-    selector:
-      select:
-        options:
-          - increasing
-          - decreasing
-  data_relevance_score:
-    name: iOS Live Activity - Relevance Score (Optional, Beta)
-    description: Higher scores prioritize an activity. New activities default to 0.5. Repeat the score on updates that should keep the same priority.
-    required: false
-    example: 0.8
-    selector:
-      number:
-        min: 0
-        max: 1
-        step: any
-        mode: box
-  data_tag_clear_notification:
-    name: Remove Notifications
+  notify_tts:
+    name: "Platform-specific: Android ONLY - Speak notification through TTS"
     description: |-
-      Removes the notification(s) with a certain tag (see Notification tag `data_tag`). 
-      To remove/clear the persistent notification(s): Use Notification tag `data_tag: persistant`. *WARNING* The Notification Message (`notify_message`) will be ignored/overwritten.
+      Get your (Andriod) device to speak the notification.
+      Use the notification message (`notify_message`), required when used with TTS.
+      **NOTE** The Notification title (`notify_title`) will be ignored
+    required: false
+    selector:
+      boolean:
+  notify_tts_in_car:
+    name: "Platform-specific: Android ONLY - TTS while Android Auto is active"
+    description: |-
+      Upgrade the notification message to a TTS message, when the `binary_sensor.###_android_auto` is `on`.
+      This can be useful whilst driving with Android Auto that the notification that you are sending is announched via TTS.
     required: false
     example: >-
-      True
+      true
     selector:
       boolean:
   data_alert_once:
-    name: Android Only - Alert Once
+    name: "Platform-specific: Android ONLY - Alert only once for matching updates"
     description: |-
       On Android you have the option for making a notification only alert once on the device. 
       This means it will only make a sound, vibrate and/or flash the LED once. 
@@ -699,17 +890,8 @@ fields:
       True
     selector:
       boolean:
-  data_importance:
-    name: Important notification
-    description: Notifications will appear immediately in most cases. However, in some cases (such as phone being stationary or when screen has been turned off for prolonged period of time) and this is to override that default behavior
-    required: false
-    example: high
-    selector:
-      select:
-        options:
-          - high
   data_device_ring:
-    name: Device Ring (Optional)
+    name: "Platform-specific: Android ONLY - Ring a device despite silent/vibrate mode"
     description: Make the device ring even if on vibrate/silent ringer mode. Max will Only work for TTS messages
     required: false
     example: "On"
@@ -720,7 +902,7 @@ fields:
           - Max
         multiple: false
   data_visibility:
-    name: Android Only - Lock Screen Visibility (Optional)
+    name: "Platform-specific: Android ONLY - Lock-screen visibility"
     description: How much of a notification is visible on the lock screen
     required: false
     example: public
@@ -733,7 +915,7 @@ fields:
         custom_value: false
         multiple: false
   data_sticky:
-    name: Android Only - Keep notification? (Optional)
+    name: "Platform-specific: Android ONLY - Keep notification after tap"
     description: Keep the notification from being dismissed when the user selects it
     required: false
     example: >-
@@ -741,7 +923,7 @@ fields:
     selector:
       boolean:
   data_persistent:
-    name: Android Only - Persistent notification? (Optional)
+    name: "Platform-specific: Android ONLY - Prevent swipe dismissal"
     description: Persistent notifications are notifications that cannot be dismissed by swiping away. It requires the Notification tag to be set. If not set it will set it to persistent.
     required: false
     example: >-
@@ -749,7 +931,7 @@ fields:
     selector:
       boolean:
   data_timeout:
-    name: Android Only - Timeout message in seconds (Optional)
+    name: "Platform-specific: Android ONLY - Auto-remove after seconds"
     description: How many seconds a notification will be shown on a users device before being removed/dismissed automatically.
     required: false
     example: >-
@@ -760,42 +942,55 @@ fields:
         max: 600
         step: 10
         mode: slider
-  data_chronometer:
-    name: Android Notifications and iOS Live Activities - Absolute timestamp (Optional)
-    example: '"{{now()+timedelta(minutes=1)}}"'
-    description: Sets the Android notification timestamp. Enable the timer below to count from or to this time on Android or in an iOS Live Activity. Do not combine with data_chronometer_seconds.
-    required: false
-    selector:
-      datetime:
-  data_chronometer_enable:
-    name: Android Notifications and iOS Live Activities - Enable absolute timer (Optional)
-    description: Show a count-up or countdown timer using data_chronometer. On iOS this requires data_live_update true.
-    required: false
-    example: >-
-      true
-    selector:
-      boolean:
-  data_chronometer_seconds:
-    name: Live Activity / Live Update - Countdown duration (Optional)
-    description: Start a countdown from a positive whole number of seconds. Requires data_live_update true. Do not combine with data_chronometer.
-    required: false
-    example: 2700
-    selector:
-      number:
-        min: 1
-        step: 1
-        mode: box
-        unit_of_measurement: s
   data_critical:
-    name: iOS Only - Critical notification? (Optional)
+    name: "Platform-specific: iOS ONLY - Critical alert"
     description: Critical alerts always appear at the top of your lock screen above all other notifications, and play a sound even if Do Not Disturb is enabled or the iPhone is muted.
     required: false
     example: >-
       true
     selector:
       boolean:
+  data_ios_interruption_level:
+    name: "Platform-specific: iOS ONLY - Interruption level"
+    required: false
+    description: Set the interruption level of a notification
+    example: active
+    selector:
+      select:
+        options:
+          - passive
+          - active
+          - time-sensitive
+          - critical
+        custom_value: false
+        multiple: false
+  data_ios_presentation_options:
+    name: "Platform-specific: iOS ONLY - Foreground alert/badge/sound behavior"
+    required: false
+    description: By default, if the app is open (in the foreground) when a notification arrives, it will display the same as when the app is not active (in the background), with a visual alert showing notification contents, a badge update (if one was sent in the notification) and the sound of your choice.
+    example: "[alert,badge]"
+    selector:
+      select:
+        options:
+          - alert
+          - badge
+          - sound
+        custom_value: false
+        multiple: true
+  data_ios_badge:
+    name: "Platform-specific: iOS ONLY - App icon badge"
+    required: false
+    description: Set the app icon badge in the payload. It will make the app icon badge show the number
+    example: >-
+      5
+    selector:
+      number:
+        min: 0
+        max: 20
+        step: 1
+        mode: slider
   data_ios_sound:
-    name: iOS Only - Sounds? (Optional)
+    name: "Platform-specific: iOS ONLY - Custom notification sound"
     description:
       TTS is [not supported on iOS](https://companion.home-assistant.io/docs/notifications/notifications-basic#text-to-speech-notifications) so the workaround is by using custom sounds.
       For more information click [here](https://companion.home-assistant.io/docs/notifications/notification-sounds#custom-push-notification-sounds).
@@ -1203,7 +1398,7 @@ fields:
         custom_value: true
         multiple: false
   data_ios_sound_volumelevel:
-    name: iOS Only - Sound Volume Level (Optional)
+    name: "Platform-specific: iOS ONLY - Custom sound volume"
     description: The volume level of notification, were 1 equal to 100% volume. It requires iOS only - Sounds to be defined.
     required: false
     example: >-
@@ -1214,199 +1409,8 @@ fields:
         max: 1
         mode: slider
         step: 0.05
-  data_ios_badge:
-    name: iOS Only - Badge (Optional)
-    required: false
-    description: Set the app icon badge in the payload. It will make the app icon badge show the number
-    example: >-
-      5
-    selector:
-      number:
-        min: 0
-        max: 20
-        step: 1
-        mode: slider
-  data_ios_interruption_level:
-    name: iOS Only - Interruption Level (Optional)
-    required: false
-    description: Set the interruption level of a notification
-    example: active
-    selector:
-      select:
-        options:
-          - passive
-          - active
-          - time-sensitive
-          - critical
-        custom_value: false
-        multiple: false
-  data_ios_presentation_options:
-    name: iOS Only - Presentation Options (Optional)
-    required: false
-    description: By default, if the app is open (in the foreground) when a notification arrives, it will display the same as when the app is not active (in the background), with a visual alert showing notification contents, a badge update (if one was sent in the notification) and the sound of your choice.
-    example: "[alert,badge]"
-    selector:
-      select:
-        options:
-          - alert
-          - badge
-          - sound
-        custom_value: false
-        multiple: true
-  data_shortcut:
-    name: iOS Notification Shortcut (Optional)
-    description: |-
-      Run a named iOS Shortcut when this notification is tapped. The Shortcut name
-      must match an installed Shortcut. Additional input values must be strings.
-      Setting ignore_result to a non-empty string prevents reopening Home Assistant
-      and suppresses the ios.shortcut_run event. This option is only sent to iOS.
-      See https://companion.home-assistant.io/docs/integrations/siri-shortcuts/#executing-a-shortcut-via-home-assistant-notifications
-    required: false
-    selector:
-      object:
-        fields:
-          name:
-            label: Shortcut name
-            required: true
-            selector:
-              text:
-          inputs:
-            label: Shortcut inputs (mapping of string values)
-            selector:
-              object:
-          ignore_result:
-            label: Ignore result (for example, ignore)
-            selector:
-              text:
-  data_camera:
-    name: Camera or image entity (Optional)
-    description: Select a camera for an Android snapshot or iOS stream, or select an image entity for a still image on both platforms. Existing media paths and URLs can still be supplied in YAML.
-    required: false
-    selector:
-      entity:
-        filter:
-          domain: [camera, image]
-  data_ios_attachment:
-    name: iOS attachment options (Optional)
-    description: >-
-      Optional settings for standard iOS notifications. An HTTP(S) URL or Home Assistant path
-      overrides an image, video, or audio attachment. Leave it unset to use data_camera.
-      Enter a file extension without a dot (for example, jpg) only when it cannot be inferred.
-      Downloading only when viewed requires iOS Companion App 2021.5 or later.
-    required: false
-    selector:
-      object:
-        fields:
-          url:
-            label: Override URL
-            selector:
-              text:
-          content-type:
-            label: File extension
-            selector:
-              text:
-          hide-thumbnail:
-            label: Hide thumbnail
-            selector:
-              boolean:
-          lazy:
-            label: Download only when viewed
-            selector:
-              boolean:
-  data_clickaction:
-    name: Entity ID to navigate to (Optional)
-    description: The Entity to navigate to when clicking on the notification
-    required: false
-    selector:
-      entity:
-  data_clickaction_url:
-    name: URL to navigate to (Optional)
-    description: The URL to navigate to when clicking on the notification (custom values allowed)
-    required: false
-    example: /lovelace/
-    selector:
-      select:
-        options:
-          - Enter an custom value
-          - /lovelace/
-          - "app://com.twitter.android"
-          - "settings://notification_history"
-          - "intent://scan/#Intent;scheme=zxing;package=com.google.zxing.client.android;end"
-          - "deep-link://example://link/to/content"
-        custom_value: true
-        multiple: false
-  data_actions:
-    name: Custom Actions (Optional)
-    description: |-
-      Add, edit, or reorder notification buttons. Each button needs an action ID and a title.
-      On Android, use the URI action ID for links. Use REPLY to prompt for text.
-      Requiring device unlock needs Android 12 or later on Android. iOS button icons use SF Symbols (for example, sfsymbols:bell).
-      Use the action's YAML editor for advanced keys.
-      See [actionable notifications](https://companion.home-assistant.io/docs/notifications/actionable-notifications#building-actionable-notifications).
-    required: false
-    selector:
-      object:
-        multiple: true
-        label_field: title
-        fields:
-          action:
-            label: Action ID
-            required: true
-            selector:
-              select:
-                options:
-                  - URI
-                  - CALL
-                  - OPEN
-                  - REPLY
-                custom_value: true
-          title:
-            label: Button title
-            required: true
-            selector:
-              text:
-          uri:
-            label: URI (dashboard path, URL, or app link)
-            selector:
-              text:
-          behavior:
-            label: Reply behavior
-            selector:
-              select:
-                options:
-                  - value: textInput
-                    label: Prompt for text
-          authenticationRequired:
-            label: Require device unlock
-            selector:
-              boolean:
-          activationMode:
-            label: Activation mode (iOS)
-            selector:
-              select:
-                options:
-                  - value: foreground
-                    label: Open app
-                  - value: background
-                    label: Fire event in background
-          destructive:
-            label: Destructive appearance (iOS)
-            selector:
-              boolean:
-          textInputButtonTitle:
-            label: Reply submit button title (iOS)
-            selector:
-              text:
-          textInputPlaceholder:
-            label: Reply placeholder (iOS)
-            selector:
-              text:
-          icon:
-            label: SF Symbols button icon (iOS)
-            selector:
-              text:
   data_raw_payload:
-    name: Extra Notification Options (Optional)
+    name: "Advanced: Extra Android/iOS or cross-platform keys"
     description: |-
       For notification options that do not have a separate field above. Normally
       leave this blank. Options placed directly here work on both Android and iOS;
