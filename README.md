@@ -627,4 +627,35 @@ Activity/Live Update payloads ignore the Shortcut mapping.
 Read the Companion App documentation for
 [executing a Shortcut via notifications](https://companion.home-assistant.io/docs/integrations/siri-shortcuts/#executing-a-shortcut-via-home-assistant-notifications).
 
+### Example 7: advanced raw payload
+
+Use `data_raw_payload` only for notification options that do not have a regular
+field in this script. Put an option directly under `data_raw_payload` when both
+Android and iOS should receive it. Add it under `android` or `ios` when it is
+for only one platform:
+
+```yaml
+action: script.notify_devices
+data:
+  notify_title: Advanced payload
+  notify_message: Future notification option
+  data_raw_payload:
+    custom_nested:
+      first: one
+      second: two
+    android:
+      android_only_key: android value
+    ios:
+      ios_only_key: ios value
+```
+
+Do not repeat an option that already has a field above. For example, use
+`data_tag` instead of adding `tag` here. Extra options are ignored for spoken
+notifications, clear notifications, channel-removal commands and
+Live Activity/Live Update notifications.
+
+The Companion App decides whether an extra option works. It may require a
+specific app or operating system version, and it may stop working after an app
+update.
+
 I hope that it helps you as much as it did for me :robot:. Happy notifying!
