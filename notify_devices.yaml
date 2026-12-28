@@ -639,8 +639,8 @@ fields:
         mode: box
         unit_of_measurement: s
   data_progress:
-    name: "Progress Bars: Android ONLY - Percentage progress bar"
-    description: Progress percentage from 0 to 100. Set a unique notification tag (data_tag) and reuse it for updates and removal; otherwise they may not target the existing notification.
+    name: "Progress Bars: Percentage progress bar"
+    description: Shared 0 to 100 percent progress. Android sends this in normal notifications and Live Updates; iOS sends it only in Live Activities. Set a unique notification tag (data_tag) and reuse it for updates; otherwise they may not target the existing notification.
     required: false
     example: "50"
     selector:
@@ -2237,6 +2237,8 @@ sequence:
               {%- set ns.data=ns.data+[("progress",-1)] -%}
               {%- elif manufacturer!="Apple" and data_progress_indeterminate is true -%}
               {%- set ns.data=ns.data+[("progress",0),("progress_indeterminate",true)] -%}
+              {%- elif manufacturer=="Apple" and live_notification and data_progress is defined -%}
+              {%- set ns.data=ns.data+[("progress",data_progress|int),("progress_max",100)] -%}
               {%- elif manufacturer!="Apple" and data_progress is defined -%}
               {%- set progress_max=100 -%}
               {%- if data_progress_style is defined -%}
