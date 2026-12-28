@@ -1,0 +1,9 @@
+action: script.notify_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_IOS_DEVICE_ID
+  notify_title: EV Charging
+  notify_message: Charging complete
+  data_tag: ios-progress-test
+  data_live_update: true
+  data_progress: 100

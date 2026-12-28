@@ -1,0 +1,9 @@
+action: script.notify_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_IOS_DEVICE_ID
+  notify_home_or_away: Both
+  notify_message: clear_notification
+  data_tag: shortcut-test
+  data_shortcut:
+    name: Evening routine

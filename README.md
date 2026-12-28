@@ -693,4 +693,9 @@ The Companion App decides whether an extra option works. It may require a
 specific app or operating system version, and it may stop working after an app
 update.
 
+## Testing and validation
+
+See the [testing and validation guide](./TESTING.md) for offline payload
+checks, test environment setup, and live-device testing instructions.
+
 I hope that it helps you as much as it did for me :robot:. Happy notifying!

@@ -1,0 +1,36 @@
+[project]
+name = "notify-mobile-payload-checks"
+version = "0.1.0"
+requires-python = ">=3.14.2,<3.15"
+dependencies = [
+    "homeassistant==2026.7.0",
+    "PyYAML==6.0.3",
+]
+
+[tool.uv]
+package = false
+
+[tool.pylint.main]
+recursive = true
+
+[tool.pyright]
+include = ["tools"]
+
+[tool.pytest.ini_options]
+testpaths = ["tools"]
+addopts = "--cov=check_notification_payloads --cov-report=term-missing"
+filterwarnings = [
+    # Home Assistant Core 2026.7.0 emits this during initialization, even without serving HTTP.
+    'ignore:^Inheritance class HomeAssistantApplication from web\.Application is discouraged$:DeprecationWarning:^homeassistant\.components\.http$',
+]
+
+[dependency-groups]
+lint = [
+    "black==26.12.0",
+    "pylint==4.2.1",
+    "pyright==1.1.414",
+]
+test = [
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+]

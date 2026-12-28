@@ -1,0 +1,140 @@
+- name: Existing Android MDI icon and tint are unchanged
+  variables:
+    <<: &mdi
+      notify_title: Laundry
+      notify_message: Cycle complete
+      data_notification_icon: mdi:washing-machine
+      data_notification_color: [3, 169, 244]
+    manufacturer: Google
+  expected_payload: &android_mdi
+    title: Laundry
+    message: Cycle complete
+    data: {notification_icon: "mdi:washing-machine", color: "#03a9f4"}
+- name: Existing MDI settings do not opt iOS into communication notifications
+  variables:
+    <<: *mdi
+    manufacturer: Apple
+  expected_payload: &ios_plain
+    title: Laundry
+    message: Cycle complete
+    data: {}
+- name: Titled iOS communication notification uses MDI and converts both colors
+  variables:
+    <<: [*mdi, &ios_mdi {data_ios_communication_icon: true, data_notification_icon_color: [0, 15, 255]}]
+    manufacturer: Apple
+  expected_payload:
+    <<: *ios_plain
+    data:
+      notification_icon: mdi:washing-machine
+      notification_icon_color: "#000fff"
+      color: "#03a9f4"
+- name: A missing title leaves the iOS alert unstyled even with a URL supplied
+  variables:
+    <<: *ios_mdi
+    manufacturer: Apple
+    notify_message: Cycle complete
+    data_notification_icon: mdi:washing-machine
+    data_icon_url: /local/icons/laundry.png
+  expected_payload:
+    message: Cycle complete
+    data: {}
+- name: The iOS communication URL replaces MDI and both colors
+  variables:
+    <<: [*mdi, *ios_mdi]
+    manufacturer: Apple
+    data_icon_url: /local/icons/laundry.png
+  expected_payload:
+    <<: *ios_plain
+    data: {icon_url: /local/icons/laundry.png}
+- name: A URL alone does not opt iOS into communication notifications
+  variables:
+    manufacturer: Apple
+    notify_title: Laundry
+    notify_message: Cycle complete
+    data_icon_url: /local/icons/laundry.png
+  expected_payload: *ios_plain
+- name: An Android standard notification can carry an image URL as its icon
+  variables:
+    manufacturer: Google
+    notify_message: Cycle complete
+    data_icon_url: https://example.com/laundry.png?size=64
+  expected_payload:
+    message: Cycle complete
+    data: {icon_url: "https://example.com/laundry.png?size=64"}
+- name: Android icon URL leaves the image attachment and legacy MDI fields intact
+  variables:
+    <<: [*mdi, *ios_mdi]
+    manufacturer: Google
+    data_icon_url: /local/icons/laundry.png
+    data_camera: /media/local/laundry.jpg
+  expected_payload:
+    <<: *android_mdi
+    data:
+      notification_icon: mdi:washing-machine
+      color: "#03a9f4"
+      icon_url: /local/icons/laundry.png
+      image: /media/local/laundry.jpg
+- name: iOS Live Activity keeps MDI glyph and card color separate
+  variables:
+    <<: [*mdi, &live {data_tag: laundry, data_live_update: true, data_icon_url: /local/icons/laundry.png}]
+    manufacturer: Apple
+    data_notification_icon_color: [0, 15, 255]
+    data_background_color: [16, 24, 32]
+  expected_payload:
+    <<: *ios_plain
+    data:
+      tag: laundry
+      live_update: true
+      notification_icon: mdi:washing-machine
+      notification_icon_color: "#000fff"
+      background_color: "#101820"
+- name: One RGB field tints an iOS Live Activity when no override is supplied
+  variables:
+    <<: [*mdi, *live]
+    manufacturer: Apple
+    data_notification_color: [76, 175, 80]
+  expected_payload:
+    <<: *ios_plain
+    data:
+      tag: laundry
+      live_update: true
+      notification_icon: mdi:washing-machine
+      notification_icon_color: "#4caf50"
+- name: Android Live Update never gets URL or iOS glyph tint
+  variables:
+    <<: [*mdi, *live, *ios_mdi]
+    manufacturer: Google
+  expected_payload:
+    <<: *android_mdi
+    data:
+      tag: laundry
+      live_update: true
+      notification_icon: mdi:washing-machine
+      color: "#03a9f4"
+- name: iOS clear toggle omits the supplied icon options
+  variables:
+    <<: [*mdi, *live, *ios_mdi]
+    manufacturer: Apple
+    data_tag_clear_notification: true
+  expected_payload:
+    title: Laundry
+    message: clear_notification
+    data: {tag: laundry, live_update: true}
+- name: Android literal clear command omits the URL icon
+  variables:
+    manufacturer: Google
+    notify_message: clear_notification
+    data_tag: laundry
+    data_icon_url: /local/icons/laundry.png
+  expected_payload:
+    message: clear_notification
+    data: {tag: laundry}
+- name: Invalid new icon input types and values fail validation
+  variables:
+    data_ios_communication_icon: "true"
+    data_notification_icon_color: [true, 0, 256]
+    data_icon_url: //example.com/laundry.png
+  expected_errors:
+    - data_ios_communication_icon must be a boolean.
+    - data_notification_icon_color must be an RGB list of three integers between 0 and 255.
+    - data_icon_url must be an HTTP(S) URL or a Home Assistant path beginning with a single slash.

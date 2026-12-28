@@ -1,0 +1,13 @@
+action: script.notify_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_ANDROID_DEVICE_ID
+    - REPLACE_WITH_IOS_DEVICE_ID
+  notify_title: Issue 40 - Laundry
+  notify_message: URL icon takes precedence over the MDI sender avatar on iOS
+  data_tag: icons-40-standard
+  data_ios_communication_icon: true
+  data_notification_icon: mdi:washing-machine
+  data_notification_icon_color: [255, 255, 255]
+  data_notification_color: [3, 169, 244]
+  data_icon_url: /local/icons/laundry.png

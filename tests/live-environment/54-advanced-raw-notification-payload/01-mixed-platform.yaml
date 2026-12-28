@@ -1,0 +1,16 @@
+action: script.notify_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_ANDROID_DEVICE_ID
+    - REPLACE_WITH_IOS_DEVICE_ID
+  notify_home_or_away: Both
+  notify_title: Raw payload test
+  notify_message: Send this notification twice to check iOS grouping
+  data_raw_payload:
+    custom_nested:
+      first: one
+      second: two
+    android:
+      android_custom_option: android value
+    ios:
+      thread-id: raw-payload-live-test

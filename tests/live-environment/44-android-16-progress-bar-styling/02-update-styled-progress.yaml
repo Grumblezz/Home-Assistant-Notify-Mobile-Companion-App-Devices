@@ -1,0 +1,21 @@
+action: script.notify_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_ANDROID_DEVICE_ID
+    - REPLACE_WITH_IOS_DEVICE_ID
+  notify_title: Issue 44 - File transfer
+  notify_message: Uploaded 45 of 60 units
+  data_tag: issue-44-styled-progress
+  data_progress: 75
+  data_progress_style:
+    progress_segments:
+      - length: 20
+      - length: 40
+        color: "#00897b"
+    progress_points:
+      - position: 20
+        color: "#ffde03"
+    progress_start_icon: mdi:folder
+    progress_end_icon: mdi:check
+    progress_tracker_icon: mdi:upload
+    progress_tracker_color: "#ffde03"

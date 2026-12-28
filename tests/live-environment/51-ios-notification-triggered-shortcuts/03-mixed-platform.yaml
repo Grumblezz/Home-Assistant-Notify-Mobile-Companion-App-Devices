@@ -1,0 +1,10 @@
+action: script.notify_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_IOS_DEVICE_ID
+    - REPLACE_WITH_ANDROID_DEVICE_ID
+  notify_home_or_away: Both
+  notify_title: Platform check
+  notify_message: iOS only Shortcut
+  data_shortcut:
+    name: Evening routine

@@ -1,0 +1,8 @@
+action: script.notify_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_ANDROID_DEVICE_ID
+    - REPLACE_WITH_IOS_DEVICE_ID
+  notify_message: remove_channel
+  data_channel: Issue 46 channel defaults test
+  data_channel_remove: true
