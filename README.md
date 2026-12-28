@@ -252,12 +252,13 @@ user has not modified the channel settings. Device Ring `On` uses `alarm_stream`
 for non-TTS notifications; turn it off to set defaults for another channel.
 See the [Companion App channel documentation](https://companion.home-assistant.io/docs/notifications/notifications-basic/#notification-channels).
 
-### Android progress notifications
+### Cross-platform progress notifications
 
 Use `data_progress` to send a whole-number percentage from 0 to 100. Without
 progress segments, the script sends `progress_max: 100`. Send updates with the same tag
-to replace the existing notification. Progress is Android-only; iOS receives
-the notification without progress data. If any progress mode is requested
+to replace the existing notification. Android supports percentage progress in normal
+notifications and Live Updates. iOS supports percentage progress only in Live
+Activities; ordinary iOS notifications receive no progress keys. If any progress mode is requested
 without an explicit non-empty `data_tag`, the script logs a warning and
 continues. Set a unique tag even when another option provides a default tag.
 
@@ -344,10 +345,12 @@ body (without its YAML indentation) and prepend test variables, for example:
 Check that the resulting `data` contains `progress: 50` and
 `progress_max: 100`. Repeat with 0 and 100. Replace the `data_progress` line
 with `{% set data_progress_indeterminate = true %}` to check for `progress: 0`
-and `progress_indeterminate: true`. Replace it with
+and `progress_indeterminate: true` on Android. Replace it with
 `{% set data_progress_remove = true %}` to check for `progress: -1` without
-other progress keys. Change `manufacturer` to `"Apple"` to verify that no
-progress keys are included. With no progress option set, the notification
+other progress keys. Change `manufacturer` to `"Apple"` and set
+`data_live_update: true` to verify that iOS Live Activities receive
+`progress: 50` and `progress_max: 100`. An ordinary iOS notification receives
+no progress keys. With no progress option set, the notification
 should also have no progress keys.
 
 Template testing inspects the payload only. Test validation through a script
