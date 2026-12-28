@@ -1,5 +1,5 @@
 blueprint:
-  name: Notify Mobile App Devices (2026.12.24)
+  name: Notify Mobile App Devices (2026.12.28)
   domain: script
   homeassistant:
     min_version: 2026.7.0
@@ -23,7 +23,7 @@ blueprint:
           custom_value: true
           multiple: false
   description: |-
-    **Version: 2026.12.24**
+    **Version: 2026.12.28**
 
     ## Info ##
     **Struggling to make use of the notification options of the [Home Assistant Companion App](https://companion.home-assistant.io/) on your mobile device?**
@@ -1405,6 +1405,34 @@ fields:
             label: SF Symbols button icon (iOS)
             selector:
               text:
+  data_raw_payload:
+    name: Extra Notification Options (Optional)
+    description: |-
+      For notification options that do not have a separate field above. Normally
+      leave this blank. Options placed directly here work on both Android and iOS;
+      place an option in `android` or `ios` (see example) only when it should work on just that
+      platform. This does not apply to spoken notifications, clear notifications,
+      channel removal, or Live Activity/Live Update notifications.
+      Do not repeat an option that already has a field above.
+      The Companion App controls whether extra options work, and support or
+      behavior may change in a future app update.
+    required: false
+    example: >-
+      {
+      "new_option":"value",
+      "new_multi_option":["value1","value2"],
+      "another_option": {
+        "option1":"value1",
+        "option2":"value2"
+      },
+      "android":{
+        "android_custom_option":"value"
+      },
+      "ios":{"thread-id":"my-thread"}
+      }
+    selector:
+      object:
+
 sequence:
   - alias: Validate notification inputs
     parallel:
@@ -1517,6 +1545,63 @@ sequence:
                   {{ ns.invalid }}
             then:
               - stop: "All direct data_shortcut input values must be strings."
+                error: true
+      - alias: Validate advanced raw notification payload
+        sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_raw_payload is defined and data_raw_payload is not mapping }}
+            then:
+              - stop: "data_raw_payload must be a mapping."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {% set ns = namespace(invalid=false) %}
+                  {% set reserved = [
+                    'tag','group','channel','ttl','priority','importance','sticky','persistent',
+                    'alert_once','live_update','car_ui','tts_text','media_stream','vibrationPattern',
+                    'ledColor','notification_icon','progress','progress_max','progress_indeterminate',
+                    'progress_style','progress_segments','progress_points','progress_tracker_icon',
+                    'progress_start_icon','progress_end_icon','progress_bar_direction','subtitle','subject',
+                    'color','visibility','clickAction','url','icon_url','notification_icon_color',
+                    'critical_text','silent','chronometer','when','when_relative','relevance_score',
+                    'actions','attachment','shortcut','push','sound','presentation_options',
+                    'interruption-level','badge','persistent'
+                  ] %}
+                  {% if data_raw_payload is defined and data_raw_payload is mapping %}
+                    {% for key, value in data_raw_payload.items() %}
+                      {% if key is not string %}
+                        {% set ns.invalid = true %}
+                      {% elif key not in ['android','ios'] and key in reserved %}
+                        {% set ns.invalid = true %}
+                      {% endif %}
+                    {% endfor %}
+                    {% if 'android' in data_raw_payload and data_raw_payload.android is not mapping %}
+                      {% set ns.invalid = true %}
+                    {% endif %}
+                    {% if 'ios' in data_raw_payload and data_raw_payload.ios is not mapping %}
+                      {% set ns.invalid = true %}
+                    {% endif %}
+                    {% if 'android' in data_raw_payload and data_raw_payload.android is mapping %}
+                      {% for key, value in data_raw_payload.android.items() %}
+                        {% if key is not string or key in reserved %}
+                          {% set ns.invalid = true %}
+                        {% endif %}
+                      {% endfor %}
+                    {% endif %}
+                    {% if 'ios' in data_raw_payload and data_raw_payload.ios is mapping %}
+                      {% for key, value in data_raw_payload.ios.items() %}
+                        {% if key is not string or key in reserved %}
+                          {% set ns.invalid = true %}
+                        {% endif %}
+                      {% endfor %}
+                    {% endif %}
+                  {% endif %}
+                  {{ ns.invalid }}
+            then:
+              - stop: "data_raw_payload keys must be strings. The android and ios values must be mappings, and keys used by typed script fields are reserved."
                 error: true
       - alias: Validate Live Activity / Live Update
         sequence:
@@ -2074,6 +2159,28 @@ sequence:
 
               {%- if notify_message is not defined -%}
               {%- set notify_message='The `notify_message` field was not defined. What have you forgotten this time 🙂?' -%}
+              {%- endif -%}
+              {%- set live_notification = data_live_update is defined and data_live_update == true and notify_message | lower != 'clear_notification' -%}
+              {#- Advanced raw payload keys are merged only into ordinary notification data. -#}
+              {%- if data_raw_payload is defined and data_raw_payload is mapping
+                     and not live_notification
+                     and notify_message | lower not in ['tts','clear_notification','remove_channel']
+                     and not (notify_tts is defined and bool(notify_tts,false)==true)
+                     and not (data_channel_remove is defined and bool(data_channel_remove,false)==true) -%}
+              {%- for key, value in data_raw_payload.items() -%}
+              {%- if key not in ['android','ios'] -%}
+              {%- set ns.data=ns.data+[(key,value)] -%}
+              {%- endif -%}
+              {%- endfor -%}
+              {%- if manufacturer!="Apple" and 'android' in data_raw_payload and data_raw_payload.android is mapping -%}
+              {%- for key, value in data_raw_payload.android.items() -%}
+              {%- set ns.data=ns.data+[(key,value)] -%}
+              {%- endfor -%}
+              {%- elif manufacturer=="Apple" and 'ios' in data_raw_payload and data_raw_payload.ios is mapping -%}
+              {%- for key, value in data_raw_payload.ios.items() -%}
+              {%- set ns.data=ns.data+[(key,value)] -%}
+              {%- endfor -%}
+              {%- endif -%}
               {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/notifications-basic/#android-auto-visibility-beta -#}
               {%- if manufacturer!="Apple" and notify_car_ui is defined and bool(notify_car_ui,false)==true and notify_message is defined and notify_message!='TTS' -%}
