@@ -18,6 +18,7 @@ I tried to add as many options as I went along (all options are from the [Introd
 * Use an UI to select options instead of reading the documentation 😵‍💫🥴🤔🥲🥱😫😝
 
 * Able to send notifications to one or more specific device(s) or all devices
+* Expand selected people to their registered Mobile App devices, and combine those people with direct device selections
 * Send notifications based on the device(s) state:
   * Home
   * Away
@@ -43,6 +44,37 @@ This blueprint requires Home Assistant Core 2026.7.0 or later.
 * Use the script in your automation to send notifications to your mobile device :partying_face: :partying_face: :partying_face:
 
 ## Usefull examples
+
+### Person and direct-device targeting
+
+Select one or more Home Assistant people to notify their associated registered
+Mobile App devices:
+
+```yaml
+action: script.notify_devices
+data:
+  notify_people:
+    - person.alice
+    - person.bob
+  notify_message: The garage door is open
+```
+
+People and direct devices can be combined. A device selected through both fields
+is sent one notification, and zone, exclusion, and Home/Away filters apply after
+the merged list is deduplicated:
+
+```yaml
+action: script.notify_devices
+data:
+  notify_people:
+    - person.alice
+  notify_devices:
+    - "<android_test_device_id>"
+  exclude_notify_devices:
+    - "<device_id_to_exclude>"
+  notify_home_or_away: Both
+  notify_message: Mixed person and direct-device notification
+```
 
 ### Live Activity / Live Update lifecycle
 

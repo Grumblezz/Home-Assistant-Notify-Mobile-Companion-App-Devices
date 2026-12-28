@@ -312,6 +312,15 @@ fields:
         filter:
           - integration: mobile_app
         multiple: true
+  notify_people:
+    name: "Message & Recipients: Send to selected people"
+    description: Notify the registered mobile devices associated with the selected people. People are combined with selected devices and duplicate devices are sent only once.
+    required: false
+    selector:
+      entity:
+        multiple: true
+        filter:
+          domain: person
   filter_zones:
     name: "Message & Recipients: Include selected mobile devices in selected zones"
     description: Only include devices that are in the specified zone(s). The device needs to run the official Home Assistant app to receive notifications. If not specified, then all devices are used.
@@ -1918,6 +1927,68 @@ sequence:
         {%- endfor -%}
         {%- set mobile_app_devices=mobile_app.device_id+[] -%}
         {{mobile_app_devices}}
+      person_mobile_app_devices: >-
+        {%- set ns_person_devices=namespace(people=[]) -%}
+        {%- for person in states.person|map(attribute='entity_id')|list -%}
+          {%- set ns_supported_devices=namespace(devices=[]) -%}
+          {%- for dt in state_attr(person,'device_trackers')|default([], true) -%}
+            {%- if dt in mobile_app_entities -%}
+              {%- set did=device_id(dt) -%}
+              {%- if did in mobile_app_devices and did not in
+                (ns_supported_devices.devices|map(attribute='device_id')|list) -%}
+                {%- set service_entity=((device_entities(did)|select("search","device_tracker")|list)[0]) -%}
+                {%- set service='notify.mobile_app_'~(service_entity|replace("device_tracker.","")) -%}
+                {%- set ns_supported_devices.devices=ns_supported_devices.devices+[{
+                  'device_id': did,
+                  'mobile_app_entity': dt,
+                  'service': service
+                }] -%}
+              {%- endif -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {%- set ns_person_devices.people=ns_person_devices.people+[{
+            'person': person,
+            'devices': ns_supported_devices.devices
+          }] -%}
+        {%- endfor -%}
+        {{ns_person_devices.people}}
+      people_with_mobile_app_devices: >-
+        {%- set ns_people=namespace(people=[]) -%}
+        {%- for person_devices in person_mobile_app_devices -%}
+          {%- if person_devices['devices']|count > 0 -%}
+            {%- set ns_people.people=ns_people.people+[person_devices['person']] -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{ns_people.people|unique|list}}
+      excluded_devices: >-
+        {%- if exclude_notify_devices is defined and exclude_notify_devices is list -%}
+          {{exclude_notify_devices|select('in',mobile_app_devices)|unique|list}}
+        {%- else -%}
+          {{[]}}
+        {%- endif -%}
+      devices_in_selected_zone: >-
+        {%- set ns_zone_devices=namespace(zones=[]) -%}
+        {%- if filter_zones is defined and filter_zones is list -%}
+          {%- for z in filter_zones|select('in',all_zones)|list -%}
+            {%- set ns_zone_members=namespace(device_id=[]) -%}
+            {%- for person in state_attr(z,'persons')|default([], true) -%}
+              {%- for dt in state_attr(person,'device_trackers')|default([], true) -%}
+                {%- if dt in mobile_app_entities -%}
+                  {%- set did=device_id(dt) -%}
+                  {%- if did in mobile_app_devices -%}
+                    {%- set ns_zone_members.device_id=ns_zone_members.device_id+[did] -%}
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endfor -%}
+            {%- endfor -%}
+            {%- set ns_zone_devices.zones=ns_zone_devices.zones+[{
+              'zone': z,
+              'devices': ns_zone_members.device_id|unique|list
+            }] -%}
+          {%- endfor -%}
+        {%- endif -%}
+        {{ns_zone_devices.zones}}
+  - variables:
       all_devices: >-
         {% set all_devices=mobile_app_devices -%}
 
@@ -1926,26 +1997,32 @@ sequence:
           {%- set all_devices=notify_devices|select('in',mobile_app_devices)|unique|list -%}
         {%- endif %}
 
-        {#- If the user uses the field "filter_zones" then use that/those device(s) -#}
-        {%- if filter_zones is defined and filter_zones is list -%}
-          {%- set ns_devices=namespace( device_id=[] ) -%}
-          {%- for z in filter_zones|select('in',all_zones)|list -%}
-            {%- for p in state_attr(z,'persons') -%}
-              {#- Add each device which is attached to each person when the device is registered as a mobile_app -#}
-              {%- for dt in state_attr(p,'device_trackers') -%}
-                {%- set ns_devices.device_id=ns_devices.device_id+([device_id(dt)] if ([dt]|select('in',mobile_app_entities)|list|count==1) else []) -%}
-              {%- endfor-%}
-            {%- endfor-%}
-          {%- endfor-%}
-          {%- set all_devices=ns_devices.device_id|unique|list -%}
+        {#- Expand selected people to their registered Mobile App devices -#}
+        {%- if notify_people is defined and notify_people is list -%}
+          {%- set ns_person_devices=namespace(device_id=[]) -%}
+          {%- for person_devices in person_mobile_app_devices if person_devices['person'] in notify_people -%}
+            {%- set ns_person_devices.device_id=ns_person_devices.device_id+(
+              person_devices['devices']|map(attribute='device_id')|list
+            ) -%}
+          {%- endfor -%}
+          {%- if notify_devices is defined and notify_devices is list -%}
+            {%- set all_devices=(notify_devices|select('in',mobile_app_devices)|list+ns_person_devices.device_id)|unique|list -%}
+          {%- else -%}
+            {%- set all_devices=ns_person_devices.device_id|unique|list -%}
+          {%- endif -%}
         {%- endif %}
 
-        {#- If the user uses the field "exclude_notify_devices" then exclude that/those device(s) -#}
-        {%- if exclude_notify_devices is defined and exclude_notify_devices is list -%}
-          {#- Filter the `exclude_notify_devices` so non mobile_app devices are excluded -#}
-          {%- set exclude_notify_devices=exclude_notify_devices|select('in',mobile_app_devices)|unique|list -%}
-          {%- set all_devices=all_devices|reject('in',(exclude_notify_devices|select('in',mobile_app_devices)|list))|list -%}
+        {#- If the user uses the field "filter_zones" then use that/those device(s) -#}
+        {%- if filter_zones is defined and filter_zones is list -%}
+          {%- set ns_zone_devices=namespace(device_id=[]) -%}
+          {%- for zone_devices in devices_in_selected_zone -%}
+            {%- set ns_zone_devices.device_id=ns_zone_devices.device_id+zone_devices['devices'] -%}
+          {%- endfor -%}
+          {%- set all_devices=all_devices|select('in',ns_zone_devices.device_id|unique|list)|unique|list -%}
         {%- endif %}
+
+        {#- Exclude supported Mobile App devices -#}
+        {%- set all_devices=all_devices|reject('in',excluded_devices)|list -%}
 
         {#- finally -#}
         {{all_devices}}
