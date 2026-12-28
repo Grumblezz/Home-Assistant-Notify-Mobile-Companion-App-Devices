@@ -1,0 +1,5 @@
+action: script.notify_devices
+data:
+  notify_people:
+    - person.test_person
+  notify_message: Issue 59 - Person-only targeting

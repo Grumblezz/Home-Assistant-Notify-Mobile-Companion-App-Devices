@@ -1,0 +1,10 @@
+action: script.notify_devices
+data:
+  notify_people:
+    - person.test_person
+  notify_devices:
+    - "REPLACE_WITH_DIRECT_TEST_DEVICE_ID"
+  filter_zones:
+    - zone.home
+  notify_home_or_away: Prefer Home otherwise Away
+  notify_message: Issue 59 - Zone and Home/Away filtering

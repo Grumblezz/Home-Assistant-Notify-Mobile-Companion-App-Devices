@@ -1,0 +1,13 @@
+action: script.notify_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_ANDROID_DEVICE_ID
+    - REPLACE_WITH_IOS_DEVICE_ID
+  notify_title: Issue 44 - Invalid progress
+  notify_message: This notification should not be sent
+  data_tag: issue-44-invalid-progress
+  data_progress: 101
+  data_progress_style:
+    progress_segments:
+      - length: 20
+      - length: 40

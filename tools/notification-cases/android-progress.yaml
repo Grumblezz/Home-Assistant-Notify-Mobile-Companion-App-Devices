@@ -1,0 +1,187 @@
+- name: Start a tagged Android notification with indeterminate progress
+  variables:
+    <<: &transfer
+      manufacturer: Google
+      notify_message: File transfer
+      data_tag: file-transfer
+    data_progress_indeterminate: true
+    data_progress_remove: false
+  expected_payload:
+    message: File transfer
+    data: {tag: file-transfer, progress: 0, progress_indeterminate: true}
+- name: Switch the same tagged notification to a percentage
+  variables:
+    <<: *transfer
+    data_progress: 50
+  expected_payload:
+    message: File transfer
+    data: {tag: file-transfer, progress: 50, progress_max: 100}
+- name: Remove progress from the same tagged notification
+  variables:
+    <<: *transfer
+    data_progress_remove: true
+    data_progress_indeterminate: false
+  expected_payload:
+    message: File transfer
+    data: {tag: file-transfer, progress: -1}
+- name: iOS receives the ordinary notification without progress keys
+  variables:
+    <<: *transfer
+    manufacturer: Apple
+    data_progress_indeterminate: true
+  expected_payload: &no_progress
+    message: File transfer
+    data: {tag: file-transfer}
+- name: iOS Live Activity receives percentage progress
+  variables:
+    <<: *transfer
+    manufacturer: Apple
+    notify_title: File transfer
+    data_live_update: true
+    data_progress: 50
+  expected_payload:
+    title: File transfer
+    message: File transfer
+    data: {tag: file-transfer, live_update: true, progress: 50, progress_max: 100}
+- name: iOS Live Activity at 100 percent emits a full bar
+  variables:
+    <<: *transfer
+    manufacturer: Apple
+    notify_title: File transfer
+    data_live_update: true
+    data_progress: 100
+  expected_payload:
+    title: File transfer
+    message: File transfer
+    data: {tag: file-transfer, live_update: true, progress: 100, progress_max: 100}
+- name: False does not enable indeterminate progress
+  variables:
+    <<: *transfer
+    data_progress_indeterminate: false
+  expected_payload: *no_progress
+- name: Indeterminate progress requires a boolean
+  variables: {data_progress_indeterminate: "true"}
+  expected_errors:
+    - data_progress_indeterminate must be a boolean.
+- name: Indeterminate progress conflicts with a zero percentage
+  variables: {data_progress_indeterminate: true, data_progress: 0}
+  expected_errors: &conflict
+    - data_progress_indeterminate cannot be used with data_progress or data_progress_remove.
+- name: Indeterminate progress conflicts with removal
+  variables: {data_progress_indeterminate: true, data_progress_remove: true}
+  expected_errors: *conflict
+- name: Styling scales the existing percentage to the segment total
+  variables:
+    <<: *transfer
+    data_progress: 75
+    data_progress_style: &styled
+      progress_segments: [{length: 20}, {length: 40, color: "#00897b"}]
+      progress_points: [{position: 20, color: "#ffde03"}]
+      progress_start_icon: mdi:folder
+      progress_end_icon: mdi:check
+      progress_tracker_icon: mdi:upload
+      progress_tracker_color: "#ffde03"
+  expected_payload:
+    message: File transfer
+    data:
+      <<: *styled
+      tag: file-transfer
+      progress: 45
+      progress_max: 60
+- name: Segmented progress rounds half units up
+  variables:
+    <<: *transfer
+    data_progress: 50
+    data_progress_style: {progress_segments: [{length: 5}]}
+  expected_payload:
+    message: File transfer
+    data: {tag: file-transfer, progress: 3, progress_max: 5, progress_segments: [{length: 5}]}
+- name: A milestone and progress can both reach the unsegmented maximum
+  variables:
+    <<: *transfer
+    data_progress: 100
+    data_progress_style:
+      progress_points: [{position: 100}]
+    data_progress_indeterminate: false
+  expected_payload:
+    message: File transfer
+    data:
+      tag: file-transfer
+      progress: 100
+      progress_max: 100
+      progress_points: [{position: 100}]
+- name: Apple receives none of the styled progress payload
+  variables:
+    <<: *transfer
+    manufacturer: Apple
+    data_progress: 75
+    data_progress_style: *styled
+  expected_payload: *no_progress
+- name: A tagged Android Live Update retains styled progress
+  variables:
+    <<: *transfer
+    notify_title: File transfer
+    data_live_update: true
+    data_progress: 0
+    data_progress_style: *styled
+  expected_payload:
+    title: File transfer
+    message: File transfer
+    data:
+      <<: *styled
+      tag: file-transfer
+      live_update: true
+      progress: 0
+      progress_max: 60
+- name: Styling without a percentage is rejected
+  variables: {data_progress_style: *styled}
+  expected_errors: &styled_conflict
+    - data_progress_style requires data_progress and cannot be used with data_progress_indeterminate or data_progress_remove.
+- name: Styled progress conflicts with indeterminate mode
+  variables: {data_progress_style: *styled, data_progress_indeterminate: true}
+  expected_errors: *styled_conflict
+- name: Styled progress conflicts with removal
+  variables: {data_progress_style: *styled, data_progress_remove: true}
+  expected_errors: *styled_conflict
+- name: The percentage cannot exceed 100 even with a larger segment total
+  variables:
+    data_progress: 101
+    data_progress_style: {progress_segments: [{length: 150}]}
+  expected_errors:
+    - data_progress must be a whole number between 0 and 100.
+- name: The styling object cannot contain its own progress value
+  variables:
+    data_progress: 75
+    data_progress_style: {progress: 45, progress_segments: [{length: 60}]}
+  expected_errors: &invalid_style
+    - data_progress_style must contain valid segment lengths, milestone positions, or MDI icons with optional hex colors. Set the percentage in data_progress.
+- name: Milestones cannot exceed the segment total
+  variables:
+    data_progress: 75
+    data_progress_style: {progress_segments: [{length: 60}], progress_points: [{position: 61}]}
+  expected_errors: *invalid_style
+- name: The app ignores milestones at zero
+  variables:
+    data_progress: 0
+    data_progress_style: {progress_points: [{position: 0}]}
+  expected_errors: *invalid_style
+- name: Zero-length segments are invalid even if another segment is valid
+  variables:
+    data_progress: 75
+    data_progress_style: {progress_segments: [{length: 0}, {length: 60}]}
+  expected_errors: *invalid_style
+- name: A mapping is not a list of segments
+  variables:
+    data_progress: 75
+    data_progress_style: {progress_segments: {length: 60}}
+  expected_errors: *invalid_style
+- name: The styled argument cannot override arbitrary payload keys
+  variables:
+    data_progress: 75
+    data_progress_style: {progress_tracker_icon: "mdi:upload", tag: overwrite}
+  expected_errors: *invalid_style
+- name: Icon colors must be hex strings
+  variables:
+    data_progress: 75
+    data_progress_style: {progress_tracker_icon: "mdi:upload", progress_tracker_color: red}
+  expected_errors: *invalid_style

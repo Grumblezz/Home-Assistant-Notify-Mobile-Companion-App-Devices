@@ -1,0 +1,12 @@
+action: script.notify_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_ANDROID_DEVICE_ID
+    - REPLACE_WITH_IOS_DEVICE_ID
+  notify_message: "Issue 50: iOS attachment override"
+  data_camera: image.test_package
+  data_ios_attachment:
+    url: /media/local/attachment-test-override.jpg
+    content-type: jpg
+    hide-thumbnail: true
+    lazy: true

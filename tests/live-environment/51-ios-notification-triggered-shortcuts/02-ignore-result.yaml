@@ -1,0 +1,10 @@
+action: script.notify_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_IOS_DEVICE_ID
+  notify_home_or_away: Both
+  notify_title: Evening routine
+  notify_message: Run without reopening
+  data_shortcut:
+    name: Evening routine
+    ignore_result: ignore

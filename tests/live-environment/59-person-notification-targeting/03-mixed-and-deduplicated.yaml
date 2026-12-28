@@ -1,0 +1,8 @@
+action: script.notify_devices
+data:
+  notify_people:
+    - person.test_person
+  notify_devices:
+    - "REPLACE_WITH_ANDROID_DEVICE_ID"
+    - "REPLACE_WITH_DEVICE_ALSO_ASSOCIATED_WITH_TEST_PERSON"
+  notify_message: Issue 59 - Mixed targeting and deduplication

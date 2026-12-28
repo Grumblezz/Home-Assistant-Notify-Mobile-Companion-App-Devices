@@ -1,0 +1,53 @@
+name: Testing
+
+on:
+  pull_request:
+    branches:
+      - dev
+      - main
+  push:
+    branches:
+      - dev
+      - main
+    tags:
+      - "20*"
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Format, lint, and test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install locked dependencies
+        run: uv sync --locked --group lint --group test
+
+      - name: Check formatting
+        run: uv run --locked --group lint black --check tools
+
+      - name: Run linters
+        run: |
+          uv run --locked --group lint pylint tools
+          uv run --locked --group lint pyright
+
+      - name: Run Python tests
+        run: uv run --locked --group test pytest
+
+      - name: Check offline notification use cases
+        run: uv run --locked python tools/check_notification_payloads.py tools/notification-cases/*.yaml

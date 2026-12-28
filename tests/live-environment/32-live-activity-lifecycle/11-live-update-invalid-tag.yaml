@@ -1,0 +1,9 @@
+action: script.notify_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_ANDROID_DEVICE_ID
+    - REPLACE_WITH_IOS_DEVICE_ID
+  notify_title: Invalid Live Update
+  notify_message: This should not send
+  data_tag: washer cycle
+  data_live_update: true

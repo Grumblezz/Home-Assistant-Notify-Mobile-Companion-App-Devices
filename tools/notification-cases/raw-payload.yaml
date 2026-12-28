@@ -1,0 +1,100 @@
+- name: Cross-platform raw payload keys are merged into notification data
+  variables:
+    manufacturer: Apple
+    notify_message: Raw payload
+    data_raw_payload:
+      custom_key: custom value
+      custom_nested:
+        first: one
+        second: two
+  expected_payload:
+    message: Raw payload
+    data:
+      custom_key: custom value
+      custom_nested:
+        first: one
+        second: two
+- name: iOS raw payload section is filtered to iOS
+  variables:
+    manufacturer: Apple
+    notify_message: iOS raw payload
+    data_raw_payload:
+      common_key: shared
+      ios:
+        ios_key: ios value
+      android:
+        android_key: android value
+  expected_payload:
+    message: iOS raw payload
+    data:
+      common_key: shared
+      ios_key: ios value
+- name: Android raw payload section is filtered to Android
+  variables:
+    manufacturer: Google
+    notify_message: Android raw payload
+    data_raw_payload:
+      common_key: shared
+      ios:
+        ios_key: ios value
+      android:
+        android_key: android value
+  expected_payload:
+    message: Android raw payload
+    data:
+      common_key: shared
+      android_key: android value
+- name: Raw payload is omitted for clear notifications
+  variables:
+    manufacturer: Apple
+    notify_message: clear_notification
+    data_tag: raw-test
+    data_raw_payload:
+      custom_key: should not send
+  expected_payload:
+    message: clear_notification
+    data:
+      tag: raw-test
+- name: Raw payload is omitted for TTS
+  variables:
+    manufacturer: Apple
+    notify_message: TTS
+    notify_tts: true
+    data_raw_payload:
+      custom_key: should not send
+  expected_payload:
+    message: TTS
+    data: {}
+- name: Raw payload is omitted for Live Updates
+  variables:
+    manufacturer: Apple
+    notify_title: Raw update
+    notify_message: Updating
+    data_tag: raw-test
+    data_live_update: true
+    data_raw_payload:
+      custom_key: should not send
+  expected_payload:
+    title: Raw update
+    message: Updating
+    data:
+      tag: raw-test
+      live_update: true
+- name: Raw payload requires a mapping
+  variables:
+    data_raw_payload:
+      - custom_key
+  expected_errors:
+    - data_raw_payload must be a mapping.
+- name: Platform raw payload values require mappings
+  variables:
+    data_raw_payload:
+      android: [raw, list]
+  expected_errors:
+    - data_raw_payload keys must be strings. The android and ios values must be mappings, and keys used by typed script fields are reserved.
+- name: Reserved typed key is rejected
+  variables:
+    data_raw_payload:
+      tag: raw-tag
+  expected_errors:
+    - data_raw_payload keys must be strings. The android and ios values must be mappings, and keys used by typed script fields are reserved.
