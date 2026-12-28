@@ -1,8 +1,8 @@
 blueprint:
-  name: Notify Mobile App Devices (2025.09)
+  name: Notify Mobile App Devices (2026.12.28)
   domain: script
   homeassistant:
-    min_version: 2024.10.0
+    min_version: 2026.7.0
   source_url: https://github.com/Grumblezz/Home-Assistant-Notify-Mobile-Companion-App-Devices/blob/main/notify_devices.yaml
   author: Grumblezz
   input:
@@ -23,7 +23,7 @@ blueprint:
           custom_value: true
           multiple: false
   description: |-
-    **Version: 2025.09**
+    **Version: 2026.12.28**
 
     ## Info ##
     **Struggling to make use of the notification options of the [Home Assistant Companion App](https://companion.home-assistant.io/) on your mobile device?**
@@ -49,9 +49,9 @@ blueprint:
     ## Examples ##
     ***
     ### Example 1 ###
-    Send a persistent notification, that the user can’t remove.
+    Send a persistent notification, that the user can't remove.
     ```
-    action: script.notify_devices
+    action: script.notify_mobile_app_devices
     data:
       notify_home_or_away: Both
       data_notification_icon: mdi:human-greeting-variant
@@ -66,7 +66,7 @@ blueprint:
     ### Example 2 ###
     Send a clean_persistent notification, so the notification is removed.
     ```
-    action: script.notify_devices
+    action: script.notify_mobile_app_devices
     data:
       notify_home_or_away: Both
       data_tag: Use this tag when you need to remove it
@@ -81,6 +81,7 @@ blueprint:
      * https://www.home-assistant.io/integrations/nest/
     Examples:
      * data_camera: camera.name
+     * data_camera: image.name
      * data_camera: /api/nest/event_media/{\{trigger.event.data.device_id}}/{\{trigger.event.data.nest_event_id}}/thumbnail
      * data_camera: /api/nest/event_media/{\{trigger.event.data.device_id}}/{\{trigger.event.data.nest_event_id}}
      * data_camera: /media/local/video.mp4
@@ -90,7 +91,7 @@ blueprint:
      * data_camera: /media/local/audio.mp3
      * data_camera: https://example.com/audio.mp3
     ```
-    action: script.notify_devices
+    action: script.notify_mobile_app_devices
     data:
       notify_home_or_away: Both
       data_notification_icon: mdi:cctv
@@ -103,7 +104,7 @@ blueprint:
     ```
     Sends a Nest camera image file 
     ```
-    action: script.notify_devices
+    action: script.notify_mobile_app_devices
     data:
       notify_home_or_away: Both
       data_notification_icon: mdi:cctv
@@ -124,7 +125,7 @@ blueprint:
     Click [here](https://companion.home-assistant.io/docs/notifications/actionable-notifications#building-actionable-notifications) for the documentation
     **This script filters the actions per device. This means you can send information to Android and iOS device simultaneously 🙂 .**
     ```
-    action: script.notify_devices
+    action: script.notify_mobile_app_devices
     data:
       notify_home_or_away: Both
       data_notification_icon: mdi:gesture-tap-button
@@ -158,14 +159,152 @@ blueprint:
           title: "Call - iOS only"
           uri: "tel:2125551212"
     ```
+    ### Example 5: Android progress ###
+    Send updates with the same tag to replace the notification. `data_progress`
+    is a whole-number percentage; the maximum is always 100.
+    ```
+    action: script.notify_mobile_app_devices
+    data:
+      notify_title: File transfer
+      notify_message: File transfer in progress
+      data_tag: file-transfer
+      data_progress: 50
+    ```
+    Use `data_progress_indeterminate: true` instead of `data_progress` while
+    the percentage is unknown. To remove the progress bar, send an update with
+    the same tag and `data_progress_remove: true`. Use one progress mode per update.
+
+    On Android 16+ with a compatible Companion App, add `data_progress_style`
+    for segments, milestone points, and progress icons. Keep setting the
+    percentage with `data_progress`; 75% is 45 out of 60 units in this example.
+    For a same-tag update, repeat the styling and change `data_progress`.
+    To remove the bar, omit both fields and use `data_progress_remove`.
+    ```yaml
+    action: script.notify_mobile_app_devices
+    data:
+      notify_message: File transfer
+      data_tag: file-transfer
+      data_progress: 75
+      data_progress_style:
+        progress_segments:
+          - length: 20
+          - length: 40
+            color: "#00897b"
+        progress_points:
+          - position: 20
+        progress_tracker_icon: mdi:upload
+    ```
+    Styling suppresses video attachments in the Android app. The app also ignores
+    indeterminate progress with styling, so the script rejects that combination.
+    ### Example 6: Live Activity / Live Update lifecycle ###
+    Start or update a live update with a matching tag. Reuse the tag for updates
+    and clear it with `data_tag_clear_notification: true`.
+    ```yaml
+    action: script.notify_mobile_app_devices
+    data:
+      notify_title: Washing Machine
+      notify_message: Cycle started
+      data_critical_text: Washing
+      data_tag: washer_cycle
+      data_live_update: true
+    ```
+    Send a follow-up with the same tag to update the status quietly:
+    ```yaml
+    action: script.notify_mobile_app_devices
+    data:
+      notify_title: Washing Machine
+      notify_message: Rinse cycle in progress
+      data_critical_text: Rinsing
+      data_tag: washer_cycle
+      data_live_update: true
+      data_silent: true
+      data_alert_once: true
+    ```
+    `data_silent` applies only to iOS Live Activities; `data_alert_once` applies
+    only to Android. Neither silences the initial alert. iOS may delay or batch
+    quiet updates. Live Activities require iOS/iPadOS 17.2+, Home Assistant Core
+    2026.7.0+, and app token sync. Android Live Updates require Android 16+.
+
+    Set `data_live_update: false` to send `live_update: false` with the existing tag.
+
+    Add `data_chronometer_seconds: 2700` for a 45-minute live countdown on
+    iOS or Android. For an absolute timer, use `data_chronometer` with
+    `data_chronometer_enable: true` instead. Ordinary iOS notifications do not
+    receive timer data.
+
+    ### Example 7: Styled iOS Live Activity countdown ###
+    ```yaml
+    action: script.notify_mobile_app_devices
+    data:
+      notify_title: Washing Machine
+      notify_message: Cycle in progress
+      data_tag: washer_cycle
+      data_live_update: true
+      data_chronometer_seconds: 2700
+      data_background_color: [16, 24, 32]
+      data_text_color: [255, 255, 255]
+      data_progress_bar_color: [76, 175, 80]
+      data_progress_bar_direction: increasing
+      data_relevance_score: 0.8
+    ```
+    The color picker sends RGB lists; YAML calls can also use hex strings or
+    CSS color names. These options apply only to iOS Live Activities. Omit them
+    to let the app choose the appearance and bar direction (a countdown bar
+    drains by default).
+    Card colors apply to the Lock Screen, not the Dynamic Island. Relevance
+    scoring is a Companion App beta feature; repeat the desired score on
+    same-tag updates that should keep that priority.
+
+    ### Example 8: Custom sender icon on iOS ###
+    ```yaml
+    action: script.notify_mobile_app_devices
+    data:
+      notify_title: Laundry
+      notify_message: The wash is done
+      data_ios_communication_icon: true
+      data_notification_icon: mdi:washing-machine
+      data_notification_icon_color: [255, 255, 255]
+      data_notification_color: [3, 169, 244]
+    ```
+    A non-empty title is the sender name on iOS. For a standard notification,
+    `data_icon_url` can use an image instead; it takes precedence over the
+    iOS MDI icon and its colors. Android keeps its MDI status bar icon and
+    tint, and shows an image attachment in place of a URL icon if both are set.
+    For iOS Live Activities, use the MDI icon and glyph color without the
+    communication icon toggle. For live notifications, set `data_notification_color`
+    once to tint the MDI icon on both platforms, or set `data_notification_icon_color`
+    to override the iOS tint. URL icons are only for standard notifications.
 
 mode: parallel
 max: 10
 icon: mdi:cellphone-message
 
 fields:
+  notify_message:
+    name: "Message & Recipients: Notification message"
+    description: Notification message
+    required: true
+    example: There is somebody at the door!
+    selector:
+      template:
+  notify_title:
+    name: "Message & Recipients: Notification title"
+    description: Notification title
+    required: false
+    example: Motion • Frontdoor
+    selector:
+      template:
+  data_subtitle:
+    name: "Message & Recipients: Notification subtitle/subject"
+    description: Subtitles and subjects are secondary headings
+    required: false
+    example: Subtitle goes here
+    selector:
+      text:
+        multiline: false
+        type: text
   notify_devices:
-    name: Device to notify
+    name: "Message & Recipients: Send to selected mobile devices"
     description: Device needs to run the official Home Assistant app to receive notifications. If not specified, then all devices are used.
     required: false
     selector:
@@ -173,8 +312,17 @@ fields:
         filter:
           - integration: mobile_app
         multiple: true
+  notify_people:
+    name: "Message & Recipients: Send to selected people"
+    description: Notify the registered mobile devices associated with the selected people. People are combined with selected devices and duplicate devices are sent only once.
+    required: false
+    selector:
+      entity:
+        multiple: true
+        filter:
+          domain: person
   filter_zones:
-    name: Device(s) to notify in a zone
+    name: "Message & Recipients: Include selected mobile devices in selected zones"
     description: Only include devices that are in the specified zone(s). The device needs to run the official Home Assistant app to receive notifications. If not specified, then all devices are used.
     selector:
       entity:
@@ -183,7 +331,7 @@ fields:
           domain: zone
     required: false
   exclude_notify_devices:
-    name: Exclude Device to notify
+    name: "Message & Recipients: Exclude sending to selected mobile devices"
     description: Exclude devices that should NOT(!) be notified. Device needs to run the official Home Assistant app to receive notifications. If not specified, then all devices are used.
     required: false
     selector:
@@ -192,7 +340,7 @@ fields:
           - integration: mobile_app
         multiple: true
   notify_home_or_away:
-    name: Notify those that are Home or Away?
+    name: "Message & Recipients: Filter devices by home/away state"
     description: |-
       With this option you can filter the devices based on their location. 
       • Select `Home` when you only want to notify those devices that are in the zone Home.
@@ -211,64 +359,227 @@ fields:
           - Away
           - Both
           - Prefer Home otherwise Away
+  notify_when_schedule_is_on:
+    name: "Scheduling & Priority: Send only when schedule is 'on'"
+    description: Only send the notification when the schedule entity is 'on', otherwise the notification is NOT send
+    required: false
+    example: "schedule.vacuum_robot"
+    selector:
+      entity:
+        multiple: false
+        filter:
+          - domain: schedule
+  notify_when_schedule_is_off:
+    name: "Scheduling & Priority: Send only when schedule is 'off'"
+    description: Only send the notification when the schedule entity is 'off', otherwise the notification is NOT send
+    required: false
+    example: "schedule.do_not_disturb"
+    selector:
+      entity:
+        multiple: false
+        filter:
+          - domain: schedule
+  data_importance:
+    name: "Scheduling & Priority: Android ONLY - Notification channel importance"
+    description: Notifications will appear immediately in most cases. However, in some cases (such as phone being stationary or when screen has been turned off for prolonged period of time) and this is to override that default behavior
+    required: false
+    example: high
+    selector:
+      select:
+        options:
+          - high
+          - low
+          - max
+          - min
+          - default
   data_notification_icon:
-    name: Android Only - Notification icon (Optional)
-    description: Change the default notification status bar icon to an mdi icon
+    name: "Appearance & Media: MDI icon or status/sender icon"
+    description: Android status bar, iOS Live Activity, or titled iOS notification with the communication icon enabled.
     required: false
     example: mdi:motion-outline
     selector:
       icon:
   data_notification_color:
-    name: Android Only - Color of the notification icon (Optional)
-    description: In Android you can set the color of the notification icon
+    name: "Appearance & Media: Icon tint or iOS sender background"
+    description: Android notification tint, default iOS Live Activity MDI tint, or background behind an iOS communication MDI icon.
     required: false
     example: "[255,0,0]"
     selector:
       color_rgb:
-  notify_title:
-    name: Notification title (Optional)
-    description: Notification title
+  data_icon_url:
+    name: "Appearance & Media: Standard notification icon URL/image"
+    description: Public HTTP(S) image URL or Home Assistant path. iOS requires the communication icon option and a title. On Android, an image attachment takes precedence.
     required: false
-    example: Motion • Frontdoor
-    selector:
-      template:
-  data_subtitle:
-    name: Notification Subtitle / subject (Optional)
-    description: Subtitles and subjects are secondary headings
-    required: false
-    example: Subtitle goes here
+    example: /local/icons/laundry.png
     selector:
       text:
-        multiline: false
-        type: text
-  notify_message:
-    name: Notification message
-    description: Notification message
-    required: true
-    example: There is somebody at the door!
-    selector:
-      template:
-  notify_tts:
-    name: Android Only - Notify using TTS
-    description: |-
-      Get your (Andriod) device to speak the notification.
-      Use the notification message (`notify_message`), required when used with TTS.
-      **NOTE** The Notification title (`notify_title`) will be ignored
+  data_ios_communication_icon:
+    name: "Appearance & Media: iOS ONLY - Sender/communication icon mode"
+    description: Show the supplied MDI icon or icon URL as the sender avatar on a standard notification with a non-empty title.
     required: false
     selector:
       boolean:
-  notify_tts_in_car:
-    name: Android Only - Notify using TTS whilst using Andriod Auto? (Optional)
-    description: |-
-      Upgrade the notification message to a TTS message, when the `binary_sensor.###_android_auto` is `on`.
-      This can be useful whilst driving with Android Auto that the notification that you are sending is announched via TTS.
+  data_notification_icon_color:
+    name: "Appearance & Media: iOS ONLY - iOS MDI glyph tint"
+    description: Tint the MDI glyph on a Live Activity or communication notification. Overrides the shared tint on a Live Activity. Does not tint an icon URL.
     required: false
-    example: >-
-      true
+    example: "[255,255,255]"
     selector:
-      boolean:
+      color_rgb:
+  data_camera:
+    name: "Appearance & Media: Camera/image entity or media source"
+    description: Select a camera for an Android snapshot or iOS stream, or select an image entity for a still image on both platforms. Existing media paths and URLs can still be supplied in YAML.
+    required: false
+    selector:
+      entity:
+        filter:
+          domain: [camera, image]
+  data_ios_attachment:
+    name: "Appearance & Media: iOS ONLY - iOS attachment URL/options"
+    description: >-
+      Optional settings for standard iOS notifications. An HTTP(S) URL or Home Assistant path
+      overrides an image, video, or audio attachment. Leave it unset to use data_camera.
+      Enter a file extension without a dot (for example, jpg) only when it cannot be inferred.
+      Downloading only when viewed requires iOS Companion App 2021.5 or later.
+    required: false
+    selector:
+      object:
+        fields:
+          url:
+            label: Override URL
+            selector:
+              text:
+          content-type:
+            label: File extension
+            selector:
+              text:
+          hide-thumbnail:
+            label: Hide thumbnail
+            selector:
+              boolean:
+          lazy:
+            label: Download only when viewed
+            selector:
+              boolean:
+  data_clickaction:
+    name: "Actions & Navigation: Navigate to an entity"
+    description: The Entity to navigate to when clicking on the notification
+    required: false
+    selector:
+      entity:
+  data_clickaction_url:
+    name: "Actions & Navigation: Navigate to a URL/app/deep link"
+    description: The URL to navigate to when clicking on the notification (custom values allowed)
+    required: false
+    example: /lovelace/
+    selector:
+      select:
+        options:
+          - Enter an custom value
+          - /lovelace/
+          - "app://com.twitter.android"
+          - "settings://notification_history"
+          - "intent://scan/#Intent;scheme=zxing;package=com.google.zxing.client.android;end"
+          - "deep-link://example://link/to/content"
+        custom_value: true
+        multiple: false
+  data_actions:
+    name: "Actions & Navigation: Add/reorder notification action buttons"
+    description: |-
+      Add, edit, or reorder notification buttons. Each button needs an action ID and a title.
+      On Android, use the URI action ID for links. Use REPLY to prompt for text.
+      Requiring device unlock needs Android 12 or later on Android. iOS button icons use SF Symbols (for example, sfsymbols:bell).
+      Use the action's YAML editor for advanced keys.
+      See [actionable notifications](https://companion.home-assistant.io/docs/notifications/actionable-notifications#building-actionable-notifications).
+    required: false
+    selector:
+      object:
+        multiple: true
+        label_field: title
+        fields:
+          action:
+            label: Action ID
+            required: true
+            selector:
+              select:
+                options:
+                  - URI
+                  - CALL
+                  - OPEN
+                  - REPLY
+                custom_value: true
+          title:
+            label: Button title
+            required: true
+            selector:
+              text:
+          uri:
+            label: URI (dashboard path, URL, or app link)
+            selector:
+              text:
+          behavior:
+            label: Reply behavior
+            selector:
+              select:
+                options:
+                  - value: textInput
+                    label: Prompt for text
+          authenticationRequired:
+            label: Require device unlock
+            selector:
+              boolean:
+          activationMode:
+            label: Activation mode (iOS)
+            selector:
+              select:
+                options:
+                  - value: foreground
+                    label: Open app
+                  - value: background
+                    label: Fire event in background
+          destructive:
+            label: Destructive appearance (iOS)
+            selector:
+              boolean:
+          textInputButtonTitle:
+            label: Reply submit button title (iOS)
+            selector:
+              text:
+          textInputPlaceholder:
+            label: Reply placeholder (iOS)
+            selector:
+              text:
+          icon:
+            label: SF Symbols button icon (iOS)
+            selector:
+              text:
+  data_shortcut:
+    name: "Actions & Navigation: iOS ONLY - Run a named Shortcut"
+    description: |-
+      Run a named iOS Shortcut when this notification is tapped. The Shortcut name
+      must match an installed Shortcut. Additional input values must be strings.
+      Setting ignore_result to a non-empty string prevents reopening Home Assistant
+      and suppresses the ios.shortcut_run event. This option is only sent to iOS.
+      See https://companion.home-assistant.io/docs/integrations/siri-shortcuts/#executing-a-shortcut-via-home-assistant-notifications
+    required: false
+    selector:
+      object:
+        fields:
+          name:
+            label: Shortcut name
+            required: true
+            selector:
+              text:
+          inputs:
+            label: Shortcut inputs (mapping of string values)
+            selector:
+              object:
+          ignore_result:
+            label: Ignore result (for example, ignore)
+            selector:
+              text:
   data_group:
-    name: Notification grouping (Optional)
+    name: "Grouping & Timers: Notification grouping"
     description: Combine notification together visually. Custom values are allowed.
     required: false
     example: Motion
@@ -281,8 +592,219 @@ fields:
           - Motion
         custom_value: true
         multiple: false
+  data_tag:
+    name: "Grouping & Timers: Replace/update notifications"
+    description: Replace an existing notification by using a tag for the notification. All subsequent notifications will take the place of a notification with the same tag. Custom values are allowed.
+    required: false
+    example: backyard-motion-detected
+    selector:
+      select:
+        options:
+          - Enter an custom value
+          - backyard-motion-detected
+          - alarm
+          - doorbell
+          - updates
+          - motion
+          - cover
+          - fan
+          - notification-progress
+        custom_value: true
+        multiple: false
+  data_tag_clear_notification:
+    name: "Grouping & Timers: Clear notifications by tag"
+    description: |-
+      Removes the notification(s) with a certain tag (see Notification tag `data_tag`). 
+      To remove/clear the persistent notification(s): Use Notification tag `data_tag: persistant`. *WARNING* The Notification Message (`notify_message`) will be ignored/overwritten.
+    required: false
+    example: >-
+      True
+    selector:
+      boolean:
+  data_chronometer_enable:
+    name: "Grouping & Timers: Enable absolute Android/iOS timer"
+    description: Show a count-up or countdown timer using data_chronometer. On iOS this requires data_live_update true.
+    required: false
+    example: >-
+      true
+    selector:
+      boolean:
+  data_chronometer:
+    name: "Grouping & Timers: Absolute timestamp"
+    example: '"{{now()+timedelta(minutes=1)}}"'
+    description: Sets the Android notification timestamp. Enable the timer below to count from or to this time on Android or in an iOS Live Activity. Do not combine with data_chronometer_seconds.
+    required: false
+    selector:
+      datetime:
+  data_chronometer_seconds:
+    name: "Grouping & Timers: Relative countdown duration"
+    description: Start a countdown from a positive whole number of seconds. Requires data_live_update true. Do not combine with data_chronometer.
+    required: false
+    example: 2700
+    selector:
+      number:
+        min: 1
+        step: 1
+        mode: box
+        unit_of_measurement: s
+  data_progress:
+    name: "Progress Bars: Percentage progress bar"
+    description: Shared 0 to 100 percent progress. Android sends this in normal notifications and Live Updates; iOS sends it only in Live Activities. Set a unique notification tag (data_tag) and reuse it for updates; otherwise they may not target the existing notification.
+    required: false
+    example: "50"
+    selector:
+      number:
+        min: 0
+        max: 100
+        step: 1
+        unit_of_measurement: "%"
+        mode: slider
+  data_progress_indeterminate:
+    name: "Progress Bars: Android ONLY - Indeterminate progress bar"
+    description: Show an animated progress bar when the percentage is unknown. Reuse the same notification tag (data_tag) for updates. Do not combine with a progress value or progress removal.
+    required: false
+    selector:
+      boolean:
+  data_progress_style:
+    name: "Progress Bars: Android ONLY - Android 16 segment/milestone/icon styling"
+    description: Use with data_progress. Add segments, milestone points, or MDI icons. Enter optional colors as hex strings. Reuse data_tag for updates.
+    required: false
+    selector:
+      object:
+        fields:
+          progress_segments:
+            label: Segments
+            selector:
+              object:
+                multiple: true
+                fields:
+                  length:
+                    label: Segment length
+                    required: true
+                    selector:
+                      number:
+                        min: 1
+                        max: 2147483647
+                        step: 1
+                        mode: box
+                  color:
+                    label: Segment hex color
+                    selector:
+                      text:
+          progress_points:
+            label: Milestone points
+            selector:
+              object:
+                multiple: true
+                fields:
+                  position:
+                    label: Milestone position
+                    required: true
+                    selector:
+                      number:
+                        min: 1
+                        max: 2147483647
+                        step: 1
+                        mode: box
+                  color:
+                    label: Milestone hex color
+                    selector:
+                      text:
+          progress_start_icon:
+            label: Start icon
+            selector:
+              icon:
+          progress_start_color:
+            label: Start icon hex color
+            selector:
+              text:
+          progress_end_icon:
+            label: End icon
+            selector:
+              icon:
+          progress_end_color:
+            label: End icon hex color
+            selector:
+              text:
+          progress_tracker_icon:
+            label: Tracker icon
+            selector:
+              icon:
+          progress_tracker_color:
+            label: Tracker icon hex color
+            selector:
+              text:
+  data_progress_remove:
+    name: "Progress Bars: Android ONLY - Remove progress bar"
+    description: Remove the progress bar from the existing notification. Use the same notification tag (data_tag) as the original notification. Do not combine with a progress value or indeterminate progress.
+    required: false
+    selector:
+      boolean:
+  data_progress_bar_color:
+    name: "Progress Bars: iOS ONLY - Live Activity progress tint"
+    description: Pick the progress bar tint. Falls back to the app's icon tint.
+    required: false
+    example: "[76, 175, 80]"
+    selector:
+      color_rgb:
+  data_progress_bar_direction:
+    name: "Progress Bars: iOS ONLY - Live Activity fill direction"
+    description: Increasing fills the bar and decreasing drains it. Does not change the timer value.
+    required: false
+    example: increasing
+    selector:
+      select:
+        options:
+          - increasing
+          - decreasing
+  data_live_update:
+    name: "Live Updates: Start or update a Live Activity/Live Update"
+    description: true starts or updates a Live Activity/Live Update. false sends live_update false. Both require a valid notification tag (data_tag). Android true updates require a notification title.
+    required: false
+    example: true
+    selector:
+      boolean:
+  data_critical_text:
+    name: "Live Updates: Live status text"
+    description: Short supplementary status for data_live_update true. On Android, a running timer replaces the status text in the status bar chip.
+    required: false
+    example: Rinsing
+    selector:
+      text:
+  data_silent:
+    name: "Live Updates: iOS ONLY - Quiet iOS Live Activity update"
+    description: Sends iOS Live Activity updates without sound. iOS may delay or batch them. Has no effect on the initial alert.
+    required: false
+    example: true
+    selector:
+      boolean:
+  data_background_color:
+    name: "Live Updates: iOS ONLY - Live Activity background"
+    description: Pick the Lock Screen card background. Defaults to black.
+    required: false
+    example: "[16, 24, 32]"
+    selector:
+      color_rgb:
+  data_text_color:
+    name: "Live Updates: iOS ONLY - Live Activity text"
+    description: Pick the Lock Screen text color. If omitted, the app chooses a contrasting color.
+    required: false
+    example: "[255, 255, 255]"
+    selector:
+      color_rgb:
+  data_relevance_score:
+    name: "Live Updates: iOS ONLY - Live Activity priority"
+    description: Higher scores prioritize an activity. New activities default to 0.5. Repeat the score on updates that should keep the same priority.
+    required: false
+    example: 0.8
+    selector:
+      number:
+        min: 0
+        max: 1
+        step: any
+        mode: box
   data_channel:
-    name: Android Only - Notification channel (Optional)
+    name: "Platform-specific: Android ONLY - Select/create notification channel"
     description: |-
       Notification channels allows users to separate their notifications easily (i.e. alarm vs laundry) so they can customize aspects like what type of sound is made and a lot of other device specific features.
       Devices running Android 8.0+ are able to create and manage notification channels on the fly using automations.
@@ -309,7 +831,7 @@ fields:
         custom_value: true
         multiple: false
   data_channel_remove:
-    name: Android Only - Removing a Notification channel (Optional)
+    name: "Platform-specific: Android ONLY - Remove a notification channel"
     description: |-
       If you wish to remove a channel. Depending on when you installed the app you may want to enable this option with the Notification channel (`data_channel`) `default` to clean up the old default channel
       *WARNING* The Notification Message (`notify_message`) will be ignored/overwritten.
@@ -318,36 +840,56 @@ fields:
       True
     selector:
       boolean:
-  data_tag:
-    name: Notification tag (Optional)
-    description: Replace an existing notification by using a tag for the notification. All subsequent notifications will take the place of a notification with the same tag. Custom values are allowed.
+  data_vibration_pattern:
+    name: "Platform-specific: Android ONLY - Channel vibration pattern"
+    description: Add durations in whole milliseconds, alternating off and on, starting with off. Requires an explicit channel name. On Android 8.0+, set it on the first notification to a new channel; it does not overwrite existing channel settings.
     required: false
-    example: backyard-motion-detected
+    example: |-
+      - duration_ms: 0
+      - duration_ms: 250
+      - duration_ms: 100
+      - duration_ms: 250
     selector:
-      select:
-        options:
-          - Enter an custom value
-          - backyard-motion-detected
-          - alarm
-          - doorbell
-          - updates
-          - motion
-          - cover
-          - fan
-        custom_value: true
-        multiple: false
-  data_tag_clear_notification:
-    name: Remove Notifications
+      object:
+        multiple: true
+        fields:
+          duration_ms:
+            label: Duration
+            required: true
+            selector:
+              number:
+                min: 0
+                step: 1
+                mode: box
+                unit_of_measurement: ms
+  data_led_color:
+    name: "Platform-specific: Android ONLY - Channel LED color"
+    description: Pick an RGB color for a compatible notification light. Requires an explicit channel name. On Android 8.0+, set it on the first notification to a new channel; removing and reusing a channel does not reset it.
+    required: false
+    example: "[45, 245, 109]"
+    selector:
+      color_rgb:
+  notify_tts:
+    name: "Platform-specific: Android ONLY - Speak notification through TTS"
     description: |-
-      Removes the notification(s) with a certain tag (see Notification tag `data_tag`). 
-      To remove/clear the persistent notification(s): Use Notification tag `data_tag: persistant`. *WARNING* The Notification Message (`notify_message`) will be ignored/overwritten.
+      Get your (Andriod) device to speak the notification.
+      Use the notification message (`notify_message`), required when used with TTS.
+      **NOTE** The Notification title (`notify_title`) will be ignored
+    required: false
+    selector:
+      boolean:
+  notify_tts_in_car:
+    name: "Platform-specific: Android ONLY - TTS while Android Auto is active"
+    description: |-
+      Upgrade the notification message to a TTS message, when the `binary_sensor.###_android_auto` is `on`.
+      This can be useful whilst driving with Android Auto that the notification that you are sending is announched via TTS.
     required: false
     example: >-
-      True
+      true
     selector:
       boolean:
   data_alert_once:
-    name: Android Only - Alert Once
+    name: "Platform-specific: Android ONLY - Alert only once for matching updates"
     description: |-
       On Android you have the option for making a notification only alert once on the device. 
       This means it will only make a sound, vibrate and/or flash the LED once. 
@@ -357,17 +899,8 @@ fields:
       True
     selector:
       boolean:
-  data_importance:
-    name: Important notification
-    description: Notifications will appear immediately in most cases. However, in some cases (such as phone being stationary or when screen has been turned off for prolonged period of time) and this is to override that default behavior
-    required: false
-    example: high
-    selector:
-      select:
-        options:
-          - high
   data_device_ring:
-    name: Device Ring (Optional)
+    name: "Platform-specific: Android ONLY - Ring a device despite silent/vibrate mode"
     description: Make the device ring even if on vibrate/silent ringer mode. Max will Only work for TTS messages
     required: false
     example: "On"
@@ -378,7 +911,7 @@ fields:
           - Max
         multiple: false
   data_visibility:
-    name: Android Only - Lock Screen Visibility (Optional)
+    name: "Platform-specific: Android ONLY - Lock-screen visibility"
     description: How much of a notification is visible on the lock screen
     required: false
     example: public
@@ -391,7 +924,7 @@ fields:
         custom_value: false
         multiple: false
   data_sticky:
-    name: Android Only - Keep notification? (Optional)
+    name: "Platform-specific: Android ONLY - Keep notification after tap"
     description: Keep the notification from being dismissed when the user selects it
     required: false
     example: >-
@@ -399,7 +932,7 @@ fields:
     selector:
       boolean:
   data_persistent:
-    name: Android Only - Persistent notification? (Optional)
+    name: "Platform-specific: Android ONLY - Prevent swipe dismissal"
     description: Persistent notifications are notifications that cannot be dismissed by swiping away. It requires the Notification tag to be set. If not set it will set it to persistent.
     required: false
     example: >-
@@ -407,7 +940,7 @@ fields:
     selector:
       boolean:
   data_timeout:
-    name: Android Only - Timeout message in seconds (Optional)
+    name: "Platform-specific: Android ONLY - Auto-remove after seconds"
     description: How many seconds a notification will be shown on a users device before being removed/dismissed automatically.
     required: false
     example: >-
@@ -418,31 +951,55 @@ fields:
         max: 600
         step: 10
         mode: slider
-  data_chronometer:
-    name: Android Only - The timestamp of the notification (Optional)
-    example: '"{{now()+timedelta(minutes=1)}}"'
-    description: Shows a timestamp. Notification will not disappear when the timer reaches 0. Instead, it will continue decrementing into negative values.
-    required: false
-    selector:
-      datetime:
-  data_chronometer_enable:
-    name: Android Only - (when combined with data_chronometer) Enable the Notifications timer with a count up/down timer (Optional)
-    description: Show a count up/down timer. Notification will not disappear when the timer reaches 0. Instead, it will continue decrementing into negative values.
-    required: false
-    example: >-
-      true
-    selector:
-      boolean:
   data_critical:
-    name: iOS Only - Critical notification? (Optional)
+    name: "Platform-specific: iOS ONLY - Critical alert"
     description: Critical alerts always appear at the top of your lock screen above all other notifications, and play a sound even if Do Not Disturb is enabled or the iPhone is muted.
     required: false
     example: >-
       true
     selector:
       boolean:
+  data_ios_interruption_level:
+    name: "Platform-specific: iOS ONLY - Interruption level"
+    required: false
+    description: Set the interruption level of a notification
+    example: active
+    selector:
+      select:
+        options:
+          - passive
+          - active
+          - time-sensitive
+          - critical
+        custom_value: false
+        multiple: false
+  data_ios_presentation_options:
+    name: "Platform-specific: iOS ONLY - Foreground alert/badge/sound behavior"
+    required: false
+    description: By default, if the app is open (in the foreground) when a notification arrives, it will display the same as when the app is not active (in the background), with a visual alert showing notification contents, a badge update (if one was sent in the notification) and the sound of your choice.
+    example: "[alert,badge]"
+    selector:
+      select:
+        options:
+          - alert
+          - badge
+          - sound
+        custom_value: false
+        multiple: true
+  data_ios_badge:
+    name: "Platform-specific: iOS ONLY - App icon badge"
+    required: false
+    description: Set the app icon badge in the payload. It will make the app icon badge show the number
+    example: >-
+      5
+    selector:
+      number:
+        min: 0
+        max: 20
+        step: 1
+        mode: slider
   data_ios_sound:
-    name: iOS Only - Sounds? (Optional)
+    name: "Platform-specific: iOS ONLY - Custom notification sound"
     description:
       TTS is [not supported on iOS](https://companion.home-assistant.io/docs/notifications/notifications-basic#text-to-speech-notifications) so the workaround is by using custom sounds.
       For more information click [here](https://companion.home-assistant.io/docs/notifications/notification-sounds#custom-push-notification-sounds).
@@ -850,7 +1407,7 @@ fields:
         custom_value: true
         multiple: false
   data_ios_sound_volumelevel:
-    name: iOS Only - Sound Volume Level (Optional)
+    name: "Platform-specific: iOS ONLY - Custom sound volume"
     description: The volume level of notification, were 1 equal to 100% volume. It requires iOS only - Sounds to be defined.
     required: false
     example: >-
@@ -861,88 +1418,463 @@ fields:
         max: 1
         mode: slider
         step: 0.05
-  data_ios_badge:
-    name: iOS Only - Badge (Optional)
+  data_raw_payload:
+    name: "Advanced: Extra Android/iOS or cross-platform keys"
+    description: |-
+      For notification options that do not have a separate field above. Normally
+      leave this blank. Options placed directly here work on both Android and iOS;
+      place an option in `android` or `ios` (see example) only when it should work on just that
+      platform. This does not apply to spoken notifications, clear notifications,
+      channel removal, or Live Activity/Live Update notifications.
+      Do not repeat an option that already has a field above.
+      The Companion App controls whether extra options work, and support or
+      behavior may change in a future app update.
     required: false
-    description: Set the app icon badge in the payload. It will make the app icon badge show the number
     example: >-
-      5
-    selector:
-      number:
-        min: 0
-        max: 20
-        step: 1
-        mode: slider
-  data_ios_interruption_level:
-    name: iOS Only - Interruption Level (Optional)
-    required: false
-    description: Set the interruption level of a notification
-    example: active
-    selector:
-      select:
-        options:
-          - passive
-          - active
-          - time-sensitive
-          - critical
-        custom_value: false
-        multiple: false
-  data_ios_presentation_options:
-    name: iOS Only - Presentation Options (Optional)
-    required: false
-    description: By default, if the app is open (in the foreground) when a notification arrives, it will display the same as when the app is not active (in the background), with a visual alert showing notification contents, a badge update (if one was sent in the notification) and the sound of your choice.
-    example: "[alert,badge]"
-    selector:
-      select:
-        options:
-          - alert
-          - badge
-          - sound
-        custom_value: false
-        multiple: true
-  data_camera:
-    name: Camera (Optional)
-    description: The camera which creates the snapshot
-    required: false
-    selector:
-      entity:
-        filter:
-          domain: camera
-  data_clickaction:
-    name: Entity ID to navigate to (Optional)
-    description: The Entity to navigate to when clicking on the notification
-    required: false
-    selector:
-      entity:
-  data_clickaction_url:
-    name: URL to navigate to (Optional)
-    description: The URL to navigate to when clicking on the notification (custom values allowed)
-    required: false
-    example: /lovelace/
-    selector:
-      select:
-        options:
-          - Enter an custom value
-          - /lovelace/
-          - "app://com.twitter.android"
-          - "settings://notification_history"
-          - "intent://scan/#Intent;scheme=zxing;package=com.google.zxing.client.android;end"
-          - "deep-link://example://link/to/content"
-        custom_value: true
-        multiple: false
-  data_actions:
-    name: Custom Actions (Optional)
-    example: |-
-      - action: "ALARM" # The key you are sending for the event
-        title: "Sound Alarm" # The button title
-      - action: "URI" # Must be set to URI if you plan to use a URI
-        title: "Open Url"
-        uri: "https://google.com" # URL to open when action is selected, can also be a lovelace view/dashboard
-    description: See [building-actionable-notifications](https://companion.home-assistant.io/docs/notifications/actionable-notifications#building-actionable-notifications)
-    required: false
+      {
+      "new_option":"value",
+      "new_multi_option":["value1","value2"],
+      "another_option": {
+        "option1":"value1",
+        "option2":"value2"
+      },
+      "android":{
+        "android_custom_option":"value"
+      },
+      "ios":{"thread-id":"my-thread"}
+      }
     selector:
       object:
+
 sequence:
+  - alias: Validate notification inputs
+    parallel:
+      - alias: Validate Android notification channel settings
+        sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ (data_vibration_pattern is defined or data_led_color is defined) and
+                     (data_channel is not defined or data_channel is not string or data_channel | trim == '') }}
+            then:
+              - stop: "data_vibration_pattern and data_led_color require a non-empty data_channel."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {% set ns = namespace(invalid=false) %}
+                  {% if data_vibration_pattern is defined %}
+                    {% if data_vibration_pattern is not sequence or data_vibration_pattern is string or
+                          data_vibration_pattern is mapping or data_vibration_pattern | length == 0 %}
+                      {% set ns.invalid = true %}
+                    {% else %}
+                      {% for row in data_vibration_pattern %}
+                        {% if row is not mapping or row | length != 1 or 'duration_ms' not in row or
+                              row.duration_ms is boolean or row.duration_ms is not number or
+                              not (0 <= row.duration_ms <= 9223372036854775807) or
+                              row.duration_ms != row.duration_ms | int %}
+                          {% set ns.invalid = true %}
+                        {% endif %}
+                      {% endfor %}
+                    {% endif %}
+                  {% endif %}
+                  {{ ns.invalid }}
+            then:
+              - stop: "data_vibration_pattern must be a non-empty list of duration_ms entries with non-negative whole milliseconds within Android's duration range."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_led_color is defined and
+                     (data_led_color is not sequence or data_led_color is string or
+                      data_led_color is mapping or data_led_color | length != 3 or
+                      data_led_color | select('integer') | list | length != 3 or
+                      data_led_color | min < 0 or data_led_color | max > 255) }}
+            then:
+              - stop: "data_led_color must be an RGB list of three integers between 0 and 255."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ (data_vibration_pattern is defined or data_led_color is defined) and
+                     data_device_ring is defined and data_device_ring | lower == 'on' and
+                     not bool(notify_tts | default(false), false) and
+                     not bool(data_channel_remove | default(false), false) and
+                     notify_message | default('') | lower not in ['tts', 'clear_notification', 'remove_channel'] and
+                     data_channel | default('') != 'alarm_stream' }}
+            then:
+              - stop: "Device Ring On uses the alarm_stream channel. Turn Device Ring off or explicitly select alarm_stream to set channel defaults."
+                error: true
+      - alias: Validate iOS notification Shortcut
+        sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_shortcut is defined and
+                     (data_shortcut is not mapping or
+                      'name' not in data_shortcut or
+                      data_shortcut.name is not string or
+                      data_shortcut.name | trim == '') }}
+            then:
+              - stop: "data_shortcut.name must be a non-empty string."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {% set ns = namespace(invalid=false) %}
+                  {% if data_shortcut is defined and data_shortcut is mapping %}
+                    {% if 'ignore_result' in data_shortcut and
+                          (data_shortcut.ignore_result is not string or
+                           data_shortcut.ignore_result | trim == '') %}
+                      {% set ns.invalid = true %}
+                    {% endif %}
+                    {% if 'inputs' in data_shortcut %}
+                      {% if data_shortcut.inputs is not mapping %}
+                        {% set ns.invalid = true %}
+                      {% else %}
+                        {% for key, value in data_shortcut.inputs.items() %}
+                          {% if key is not string or value is not string %}
+                            {% set ns.invalid = true %}
+                          {% endif %}
+                        {% endfor %}
+                      {% endif %}
+                    {% endif %}
+                  {% endif %}
+                  {{ ns.invalid }}
+            then:
+              - stop: "data_shortcut.ignore_result must be a non-empty string; data_shortcut.inputs must be a mapping containing only string values."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {% set ns = namespace(invalid=false) %}
+                  {% if data_shortcut is defined and data_shortcut is mapping %}
+                    {% for key, value in data_shortcut.items() %}
+                      {% if key not in ['name', 'inputs', 'ignore_result'] and value is not string %}
+                        {% set ns.invalid = true %}
+                      {% endif %}
+                    {% endfor %}
+                  {% endif %}
+                  {{ ns.invalid }}
+            then:
+              - stop: "All direct data_shortcut input values must be strings."
+                error: true
+      - alias: Validate advanced raw notification payload
+        sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_raw_payload is defined and data_raw_payload is not mapping }}
+            then:
+              - stop: "data_raw_payload must be a mapping."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {% set ns = namespace(invalid=false) %}
+                  {% set reserved = [
+                    'tag','group','channel','ttl','priority','importance','sticky','persistent',
+                    'alert_once','live_update','car_ui','tts_text','media_stream','vibrationPattern',
+                    'ledColor','notification_icon','progress','progress_max','progress_indeterminate',
+                    'progress_style','progress_segments','progress_points','progress_tracker_icon',
+                    'progress_start_icon','progress_end_icon','progress_bar_direction','subtitle','subject',
+                    'color','visibility','clickAction','url','icon_url','notification_icon_color',
+                    'critical_text','silent','chronometer','when','when_relative','relevance_score',
+                    'actions','attachment','shortcut','push','sound','presentation_options',
+                    'interruption-level','badge','persistent'
+                  ] %}
+                  {% if data_raw_payload is defined and data_raw_payload is mapping %}
+                    {% for key, value in data_raw_payload.items() %}
+                      {% if key is not string %}
+                        {% set ns.invalid = true %}
+                      {% elif key not in ['android','ios'] and key in reserved %}
+                        {% set ns.invalid = true %}
+                      {% endif %}
+                    {% endfor %}
+                    {% if 'android' in data_raw_payload and data_raw_payload.android is not mapping %}
+                      {% set ns.invalid = true %}
+                    {% endif %}
+                    {% if 'ios' in data_raw_payload and data_raw_payload.ios is not mapping %}
+                      {% set ns.invalid = true %}
+                    {% endif %}
+                    {% if 'android' in data_raw_payload and data_raw_payload.android is mapping %}
+                      {% for key, value in data_raw_payload.android.items() %}
+                        {% if key is not string or key in reserved %}
+                          {% set ns.invalid = true %}
+                        {% endif %}
+                      {% endfor %}
+                    {% endif %}
+                    {% if 'ios' in data_raw_payload and data_raw_payload.ios is mapping %}
+                      {% for key, value in data_raw_payload.ios.items() %}
+                        {% if key is not string or key in reserved %}
+                          {% set ns.invalid = true %}
+                        {% endif %}
+                      {% endfor %}
+                    {% endif %}
+                  {% endif %}
+                  {{ ns.invalid }}
+            then:
+              - stop: "data_raw_payload keys must be strings. The android and ios values must be mappings, and keys used by typed script fields are reserved."
+                error: true
+      - alias: Validate Live Activity / Live Update
+        sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_live_update is defined and data_live_update is not boolean }}
+            then:
+              - stop: "data_live_update must be a boolean."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_live_update is defined and data_live_update is boolean and
+                     (data_tag is not defined or data_tag is not string or
+                      data_tag | trim | length == 0 or data_tag | length > 64 or
+                      data_tag | regex_replace('[A-Za-z0-9_-]', '') | length > 0) }}
+            then:
+              - stop: "data_live_update requires data_tag to contain only letters, numbers, hyphens or underscores and be at most 64 characters."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_critical_text is defined and data_critical_text is not string }}
+            then:
+              - stop: "data_critical_text must be a string."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_silent is defined and data_silent is not boolean }}
+            then:
+              - stop: "data_silent must be a boolean."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_progress_bar_direction is defined and
+                     data_progress_bar_direction not in ['increasing', 'decreasing'] }}
+            then:
+              - stop: "data_progress_bar_direction must be increasing or decreasing."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_relevance_score is defined and
+                     (data_relevance_score is boolean or not is_number(data_relevance_score) or
+                      not (0 <= data_relevance_score | float <= 1)) }}
+            then:
+              - stop: "data_relevance_score must be a number between 0 and 1."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {% set ns = namespace(invalid=false) %}
+                  {% for color in [data_background_color, data_text_color, data_progress_bar_color] if color is defined %}
+                    {% if color is string %}
+                      {% set ns.invalid = ns.invalid or color | trim == '' %}
+                    {% elif color is not sequence or color is mapping or color | length != 3 or
+                            color | select('integer') | list | length != 3 or color | min < 0 or color | max > 255 %}
+                      {% set ns.invalid = true %}
+                    {% endif %}
+                  {% endfor %}
+                  {{ ns.invalid }}
+            then:
+              - stop: "data_background_color, data_text_color, and data_progress_bar_color must be non-empty color strings or RGB lists of three integers between 0 and 255."
+                error: true
+      - alias: Validate timer
+        sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_chronometer_seconds is defined and
+                     (data_chronometer_seconds is boolean or not is_number(data_chronometer_seconds) or
+                      data_chronometer_seconds | float(0) < 1 or
+                      data_chronometer_seconds | float(0) != data_chronometer_seconds | int(0)) }}
+            then:
+              - stop: "data_chronometer_seconds must be a positive whole number of seconds."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_chronometer_seconds is defined and data_chronometer is defined }}
+            then:
+              - stop: "data_chronometer_seconds and data_chronometer cannot be used together."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_chronometer_seconds is defined and not (data_live_update is defined and data_live_update == true) }}
+            then:
+              - stop: "data_chronometer_seconds requires data_live_update: true."
+                error: true
+      - alias: Validate notification icons
+        sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_ios_communication_icon is defined and data_ios_communication_icon is not boolean }}
+            then:
+              - stop: "data_ios_communication_icon must be a boolean."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_notification_icon_color is defined and
+                     (data_notification_icon_color is not sequence or data_notification_icon_color is string or
+                      data_notification_icon_color is mapping or data_notification_icon_color | length != 3 or
+                      data_notification_icon_color | select('integer') | list | length != 3 or
+                      data_notification_icon_color | min < 0 or data_notification_icon_color | max > 255) }}
+            then:
+              - stop: "data_notification_icon_color must be an RGB list of three integers between 0 and 255."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_icon_url is defined and (data_icon_url is not string or
+                     not (data_icon_url | regex_match('^(?:https?://[^/\\s?#]+|/(?!/)[^\\s/?#])[^\\s]*$', ignorecase=true)
+                          and data_icon_url == data_icon_url | trim)) }}
+            then:
+              - stop: "data_icon_url must be an HTTP(S) URL or a Home Assistant path beginning with a single slash."
+                error: true
+      - alias: Validate iOS attachment options
+        sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {% if data_ios_attachment is not defined %}
+                    {{ false }}
+                  {% elif data_ios_attachment is not mapping %}
+                    {{ true }}
+                  {% else %}
+                    {% set options = data_ios_attachment %}
+                    {{ options | reject('in', ['url', 'content-type', 'hide-thumbnail', 'lazy']) | list | count > 0 or
+                       ('url' in options and (options['url'] is not string or
+                        not options['url'] | regex_match('^(?:https?://[^/\\s?#]+|/(?!/)[^\\s/?#])[^\\s]*$', ignorecase=true))) or
+                       ('content-type' in options and (options['content-type'] is not string or
+                        not options['content-type'] | regex_match('^[a-z0-9]+\\Z', ignorecase=true))) or
+                       ('hide-thumbnail' in options and options['hide-thumbnail'] is not boolean) or
+                       ('lazy' in options and options['lazy'] is not boolean) }}
+                  {% endif %}
+            then:
+              - stop: "data_ios_attachment must be a mapping with an HTTP(S) URL or Home Assistant path, a file extension without a dot, and boolean hide-thumbnail and lazy options, as applicable."
+                error: true
+      - alias: Validate progress
+        sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_progress is defined and
+                     (data_progress is boolean or not is_number(data_progress) or
+                      data_progress | float(0) < 0 or data_progress | float(0) > 100 or
+                      data_progress | float(0) != data_progress | int(0)) }}
+            then:
+              - stop: "data_progress must be a whole number between 0 and 100."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_progress_indeterminate is defined and data_progress_indeterminate is not boolean }}
+            then:
+              - stop: "data_progress_indeterminate must be a boolean."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_progress_remove is defined and data_progress_remove is not boolean }}
+            then:
+              - stop: "data_progress_remove must be a boolean."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_progress_indeterminate is true and
+                     (data_progress is defined or data_progress_remove is true) }}
+            then:
+              - stop: "data_progress_indeterminate cannot be used with data_progress or data_progress_remove."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_progress is defined and data_progress_remove is defined and data_progress_remove == true }}
+            then:
+              - stop: "data_progress and data_progress_remove cannot be used together."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ data_progress_style is defined and
+                     (data_progress is not defined or data_progress_indeterminate is true or data_progress_remove is true) }}
+            then:
+              - stop: "data_progress_style requires data_progress and cannot be used with data_progress_indeterminate or data_progress_remove."
+                error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {% set invalid = namespace(value=false, maximum=100) %}
+                  {% if data_progress_style is defined %}
+                    {% set style = data_progress_style %}
+                    {% set styles = ['progress_segments', 'progress_points',
+                                     'progress_start_icon', 'progress_end_icon', 'progress_tracker_icon'] %}
+                    {% set colors = ['progress_start_color', 'progress_end_color', 'progress_tracker_color'] %}
+                    {% set hex_color = '^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\\Z' %}
+                    {% if style is not mapping or
+                          not (style | select('in', styles) | list) or
+                          style | reject('in', styles + colors) | list %}
+                      {% set invalid.value = true %}
+                    {% else %}
+                      {% for list_key, value_key in [('progress_segments', 'length'), ('progress_points', 'position')] %}
+                        {% if list_key in style %}
+                          {% set entries = style[list_key] %}
+                          {% if entries is not sequence or entries is string or entries is mapping or not entries %}
+                            {% set invalid.value = true %}
+                          {% else %}
+                            {% if value_key == 'length' %}
+                              {% set invalid.maximum = 0 %}
+                            {% endif %}
+                            {% for entry in entries %}
+                              {% if entry is not mapping or entry[value_key] is not integer or entry[value_key] < 1 or
+                                    entry | reject('in', [value_key, 'color']) | list or
+                                    ('color' in entry and (entry.color is not string or not (entry.color | regex_match(hex_color)))) %}
+                                {% set invalid.value = true %}
+                              {% elif value_key == 'length' %}
+                                {% set invalid.maximum = invalid.maximum + entry.length %}
+                              {% elif entry.position > invalid.maximum %}
+                                {% set invalid.value = true %}
+                              {% endif %}
+                            {% endfor %}
+                          {% endif %}
+                        {% endif %}
+                      {% endfor %}
+                      {% for part in ['start', 'end', 'tracker'] %}
+                        {% set icon = 'progress_' ~ part ~ '_icon' %}
+                        {% set color = 'progress_' ~ part ~ '_color' %}
+                        {% if (icon in style and (style[icon] is not string or
+                              not (style[icon] | regex_match('^mdi:[a-z0-9-]+\\Z')))) or
+                              (color in style and (icon not in style or style[color] is not string or
+                              not (style[color] | regex_match(hex_color)))) %}
+                          {% set invalid.value = true %}
+                        {% endif %}
+                      {% endfor %}
+                      {% if invalid.maximum > 2147483647 %}
+                        {% set invalid.value = true %}
+                      {% endif %}
+                    {% endif %}
+                  {% endif %}
+                  {{ invalid.value }}
+            then:
+              - stop: "data_progress_style must contain valid segment lengths, milestone positions, or MDI icons with optional hex colors. Set the percentage in data_progress."
+                error: true
+  - if:
+      - condition: template
+        value_template: >-
+          {{ (data_progress is defined or data_progress_indeterminate is true or data_progress_remove is true) and
+             (data_tag is not defined or data_tag is not string or data_tag | trim | length == 0) }}
+    then:
+      - action: system_log.write
+        data:
+          level: warning
+          message: "Notify Mobile App Devices: Progress was requested without a non-empty data_tag. Set a unique tag and reuse it for updates and removal."
   - variables:
       debug: >
         {#- =============== -#}
@@ -957,6 +1889,31 @@ sequence:
         {{notify_home_or_away}}
     enabled: false
   - variables:
+      notify_when_schedules_are_met: >-
+        {%- set notify_when_schedules_are_met=false %}
+        {%- set existing_schedules=states.schedule|map(attribute='entity_id')|list -%}
+        {% if notify_when_schedule_is_on is defined or notify_when_schedule_is_off is defined -%}
+        {%- if notify_when_schedule_is_on is defined and (has_value(notify_when_schedule_is_on) and notify_when_schedule_is_on in existing_schedules and notify_when_schedule_is_off is not defined) -%}
+        {# notify_when_schedule_is_on: {{notify_when_schedule_is_on}}={{is_state(notify_when_schedule_is_on,'on')}} #}
+        {%- set notify_when_schedules_are_met=true if is_state(notify_when_schedule_is_on,'on') else false %}
+        {%- endif %}
+        {%- if notify_when_schedule_is_off is defined and has_value(notify_when_schedule_is_off) and notify_when_schedule_is_off in existing_schedules and notify_when_schedule_is_on is not defined -%}
+        {# notify_when_schedule_is_off: {{notify_when_schedule_is_off}}={{is_state(notify_when_schedule_is_off,'off')}} #}
+        {%- set notify_when_schedules_are_met=true if is_state(notify_when_schedule_is_off,'off') else false %}
+        {%- endif -%}
+        {%- if notify_when_schedule_is_on is defined and has_value(notify_when_schedule_is_on) and notify_when_schedule_is_off is defined and has_value(notify_when_schedule_is_off) and notify_when_schedule_is_on in existing_schedules and notify_when_schedule_is_off in existing_schedules -%}
+        {# notify_when_schedule_is_on: {{notify_when_schedule_is_on}}={{is_state(notify_when_schedule_is_on,'on')}} #}
+        {# notify_when_schedule_is_off: {{notify_when_schedule_is_off}}={{is_state(notify_when_schedule_is_off,'off')}} #}
+        {%- set notify_when_schedules_are_met=true if is_state(notify_when_schedule_is_on,'on') and is_state(notify_when_schedule_is_off,'off') else false %}
+        {%- endif -%}
+        {%- else -%}
+        {# notify_when_schedule_is_on is not defined #}
+        {# notify_when_schedule_is_off is not defined #}
+        {%- set notify_when_schedules_are_met=true %}
+        {%- endif %}
+        {# notify_when_schedules_are_met:  #}
+        {{notify_when_schedules_are_met}}
+  - variables:
       all_zones: >-
         {% set all_zones=states.zone|map(attribute='entity_id')|list -%}
         {{all_zones}}
@@ -970,6 +1927,68 @@ sequence:
         {%- endfor -%}
         {%- set mobile_app_devices=mobile_app.device_id+[] -%}
         {{mobile_app_devices}}
+      person_mobile_app_devices: >-
+        {%- set ns_person_devices=namespace(people=[]) -%}
+        {%- for person in states.person|map(attribute='entity_id')|list -%}
+          {%- set ns_supported_devices=namespace(devices=[]) -%}
+          {%- for dt in state_attr(person,'device_trackers')|default([], true) -%}
+            {%- if dt in mobile_app_entities -%}
+              {%- set did=device_id(dt) -%}
+              {%- if did in mobile_app_devices and did not in
+                (ns_supported_devices.devices|map(attribute='device_id')|list) -%}
+                {%- set service_entity=((device_entities(did)|select("search","device_tracker")|list)[0]) -%}
+                {%- set service='notify.mobile_app_'~(service_entity|replace("device_tracker.","")) -%}
+                {%- set ns_supported_devices.devices=ns_supported_devices.devices+[{
+                  'device_id': did,
+                  'mobile_app_entity': dt,
+                  'service': service
+                }] -%}
+              {%- endif -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {%- set ns_person_devices.people=ns_person_devices.people+[{
+            'person': person,
+            'devices': ns_supported_devices.devices
+          }] -%}
+        {%- endfor -%}
+        {{ns_person_devices.people}}
+      people_with_mobile_app_devices: >-
+        {%- set ns_people=namespace(people=[]) -%}
+        {%- for person_devices in person_mobile_app_devices -%}
+          {%- if person_devices['devices']|count > 0 -%}
+            {%- set ns_people.people=ns_people.people+[person_devices['person']] -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{ns_people.people|unique|list}}
+      excluded_devices: >-
+        {%- if exclude_notify_devices is defined and exclude_notify_devices is list -%}
+          {{exclude_notify_devices|select('in',mobile_app_devices)|unique|list}}
+        {%- else -%}
+          {{[]}}
+        {%- endif -%}
+      devices_in_selected_zone: >-
+        {%- set ns_zone_devices=namespace(zones=[]) -%}
+        {%- if filter_zones is defined and filter_zones is list -%}
+          {%- for z in filter_zones|select('in',all_zones)|list -%}
+            {%- set ns_zone_members=namespace(device_id=[]) -%}
+            {%- for person in state_attr(z,'persons')|default([], true) -%}
+              {%- for dt in state_attr(person,'device_trackers')|default([], true) -%}
+                {%- if dt in mobile_app_entities -%}
+                  {%- set did=device_id(dt) -%}
+                  {%- if did in mobile_app_devices -%}
+                    {%- set ns_zone_members.device_id=ns_zone_members.device_id+[did] -%}
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endfor -%}
+            {%- endfor -%}
+            {%- set ns_zone_devices.zones=ns_zone_devices.zones+[{
+              'zone': z,
+              'devices': ns_zone_members.device_id|unique|list
+            }] -%}
+          {%- endfor -%}
+        {%- endif -%}
+        {{ns_zone_devices.zones}}
+  - variables:
       all_devices: >-
         {% set all_devices=mobile_app_devices -%}
 
@@ -978,26 +1997,32 @@ sequence:
           {%- set all_devices=notify_devices|select('in',mobile_app_devices)|unique|list -%}
         {%- endif %}
 
-        {#- If the user uses the field "filter_zones" then use that/those device(s) -#}
-        {%- if filter_zones is defined and filter_zones is list -%}
-          {%- set ns_devices=namespace( device_id=[] ) -%}
-          {%- for z in filter_zones|select('in',all_zones)|list -%}
-            {%- for p in state_attr(z,'persons') -%}
-              {#- Add each device which is attached to each person when the device is registered as a mobile_app -#}
-              {%- for dt in state_attr(p,'device_trackers') -%}
-                {%- set ns_devices.device_id=ns_devices.device_id+([device_id(dt)] if ([dt]|select('in',mobile_app_entities)|list|count==1) else []) -%}
-              {%- endfor-%}
-            {%- endfor-%}
-          {%- endfor-%}
-          {%- set all_devices=ns_devices.device_id|unique|list -%}
+        {#- Expand selected people to their registered Mobile App devices -#}
+        {%- if notify_people is defined and notify_people is list -%}
+          {%- set ns_person_devices=namespace(device_id=[]) -%}
+          {%- for person_devices in person_mobile_app_devices if person_devices['person'] in notify_people -%}
+            {%- set ns_person_devices.device_id=ns_person_devices.device_id+(
+              person_devices['devices']|map(attribute='device_id')|list
+            ) -%}
+          {%- endfor -%}
+          {%- if notify_devices is defined and notify_devices is list -%}
+            {%- set all_devices=(notify_devices|select('in',mobile_app_devices)|list+ns_person_devices.device_id)|unique|list -%}
+          {%- else -%}
+            {%- set all_devices=ns_person_devices.device_id|unique|list -%}
+          {%- endif -%}
         {%- endif %}
 
-        {#- If the user uses the field "exclude_notify_devices" then exclude that/those device(s) -#}
-        {%- if exclude_notify_devices is defined and exclude_notify_devices is list -%}
-          {#- Filter the `exclude_notify_devices` so non mobile_app devices are excluded -#}
-          {%- set exclude_notify_devices=exclude_notify_devices|select('in',mobile_app_devices)|unique|list -%}
-          {%- set all_devices=all_devices|reject('in',(exclude_notify_devices|select('in',mobile_app_devices)|list))|list -%}
+        {#- If the user uses the field "filter_zones" then use that/those device(s) -#}
+        {%- if filter_zones is defined and filter_zones is list -%}
+          {%- set ns_zone_devices=namespace(device_id=[]) -%}
+          {%- for zone_devices in devices_in_selected_zone -%}
+            {%- set ns_zone_devices.device_id=ns_zone_devices.device_id+zone_devices['devices'] -%}
+          {%- endfor -%}
+          {%- set all_devices=all_devices|select('in',ns_zone_devices.device_id|unique|list)|unique|list -%}
         {%- endif %}
+
+        {#- Exclude supported Mobile App devices -#}
+        {%- set all_devices=all_devices|reject('in',excluded_devices)|list -%}
 
         {#- finally -#}
         {{all_devices}}
@@ -1042,8 +2067,25 @@ sequence:
           {%- endif -%}
         {%- endif %}
         {{notify_devices}}
+      live_update_android_title_missing: >-
+        {%- set ns=namespace(missing=false) -%}
+        {%- if data_live_update is defined and data_live_update is boolean and bool(data_live_update,false)==true -%}
+        {%- for d in notify_devices -%}
+        {%- if device_attr(d,"manufacturer") != "Apple" and
+               (notify_title is not defined or notify_title is not string or notify_title | trim | length == 0) -%}
+        {%- set ns.missing=true -%}
+        {%- endif -%}
+        {%- endfor -%}
+        {%- endif -%}
+        {{ns.missing}}
+  - if:
+      - condition: template
+        value_template: "{{ live_update_android_title_missing == true }}"
+    then:
+      - stop: "Android Live Updates require a non-empty notify_title."
+        error: true
   - repeat:
-      for_each: "{{notify_devices}}"
+      for_each: "{{notify_devices if notify_when_schedules_are_met==True else []}}"
       sequence:
         - variables:
             repeat: >
@@ -1191,12 +2233,36 @@ sequence:
         - variables:
             servicedata: >-
               {# object which stores all options -#}
-              {%- set ns=namespace(servicedata=[],data=[],push=[],sound=[],actions=[],hex_color="#") -%}
+              {%- set ns=namespace(servicedata=[],data=[],push=[],sound=[],actions=[]) -%}
+              {%- macro rgb_to_hex(rgb) -%}
+              {{- '#%02x%02x%02x' | format(rgb[0], rgb[1], rgb[2]) -}}
+              {%- endmacro -%}
 
               {%- if notify_message is not defined -%}
               {%- set notify_message='The `notify_message` field was not defined. What have you forgotten this time 🙂?' -%}
               {%- endif -%}
-
+              {%- set live_notification = data_live_update is defined and data_live_update == true and notify_message | lower != 'clear_notification' -%}
+              {#- Advanced raw payload keys are merged only into ordinary notification data. -#}
+              {%- if data_raw_payload is defined and data_raw_payload is mapping
+                     and not live_notification
+                     and notify_message | lower not in ['tts','clear_notification','remove_channel']
+                     and not (notify_tts is defined and bool(notify_tts,false)==true)
+                     and not (data_channel_remove is defined and bool(data_channel_remove,false)==true) -%}
+              {%- for key, value in data_raw_payload.items() -%}
+              {%- if key not in ['android','ios'] -%}
+              {%- set ns.data=ns.data+[(key,value)] -%}
+              {%- endif -%}
+              {%- endfor -%}
+              {%- if manufacturer!="Apple" and 'android' in data_raw_payload and data_raw_payload.android is mapping -%}
+              {%- for key, value in data_raw_payload.android.items() -%}
+              {%- set ns.data=ns.data+[(key,value)] -%}
+              {%- endfor -%}
+              {%- elif manufacturer=="Apple" and 'ios' in data_raw_payload and data_raw_payload.ios is mapping -%}
+              {%- for key, value in data_raw_payload.ios.items() -%}
+              {%- set ns.data=ns.data+[(key,value)] -%}
+              {%- endfor -%}
+              {%- endif -%}
+              {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/notifications-basic/#android-auto-visibility-beta -#}
               {%- if manufacturer!="Apple" and notify_car_ui is defined and bool(notify_car_ui,false)==true and notify_message is defined and notify_message!='TTS' -%}
               {%- set ns.data=ns.data+[("car_ui",bool(notify_car_ui,false))] -%}
@@ -1230,10 +2296,36 @@ sequence:
               {%- set data_importance="high" -%}
               {%- endif -%}
               {%- endif -%}
+              {%- if manufacturer!="Apple" and notify_message | lower not in ['tts','clear_notification','remove_channel'] -%}
+              {%- if data_vibration_pattern is defined -%}
+              {%- set pattern = data_vibration_pattern | map(attribute='duration_ms') | map('int') | join(', ') -%}
+              {%- set ns.data=ns.data+[("vibrationPattern",pattern)] -%}
+              {%- endif -%}
+              {%- if data_led_color is defined -%}
+              {%- set ns.data=ns.data+[("ledColor",rgb_to_hex(data_led_color))] -%}
+              {%- endif -%}
+              {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/notifications-basic#notification-icon -#}
               {#- making sure that the value contains mdi: , otherwise skipping -#}
               {%- if manufacturer!="Apple" and data_notification_icon is defined and ([data_notification_icon]|select("search","mdi:")|list)|count==1 -%}
               {%- set ns.data=ns.data+[("notification_icon",data_notification_icon)] -%}
+              {%- endif -%}
+              {%- if manufacturer!="Apple" and data_progress_remove is defined and data_progress_remove == true -%}
+              {%- set ns.data=ns.data+[("progress",-1)] -%}
+              {%- elif manufacturer!="Apple" and data_progress_indeterminate is true -%}
+              {%- set ns.data=ns.data+[("progress",0),("progress_indeterminate",true)] -%}
+              {%- elif manufacturer=="Apple" and live_notification and data_progress is defined -%}
+              {%- set ns.data=ns.data+[("progress",data_progress|int),("progress_max",100)] -%}
+              {%- elif manufacturer!="Apple" and data_progress is defined -%}
+              {%- set progress_max=100 -%}
+              {%- if data_progress_style is defined -%}
+              {%- set ns.data=ns.data+(data_progress_style.items()|list) -%}
+              {%- if 'progress_segments' in data_progress_style -%}
+              {%- set progress_max=data_progress_style.progress_segments|sum(attribute='length') -%}
+              {%- endif -%}
+              {%- endif -%}
+              {%- set progress=(data_progress|int * progress_max + 50) // 100 -%}
+              {%- set ns.data=ns.data+[("progress",progress),("progress_max",progress_max)] -%}
               {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/notifications-basic#grouping -#}
               {%- if data_group is defined -%}
@@ -1242,6 +2334,9 @@ sequence:
               {#- https://companion.home-assistant.io/docs/notifications/notifications-basic#replacing -#}
               {%- if data_tag is defined -%}
               {%- set ns.data=ns.data+[("tag",data_tag)] -%}
+              {%- endif -%}
+              {%- if data_live_update is defined and data_live_update is boolean -%}
+              {%- set ns.data=ns.data+[("live_update",bool(data_live_update,false))] -%}
               {%- endif -%}
               {%- if data_tag_clear_notification is defined and bool(data_tag_clear_notification,false)==true -%}
               {%- set notify_message="clear_notification" -%}
@@ -1281,13 +2376,8 @@ sequence:
               {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/notifications-basic/#notification-color -#}
               {%- if manufacturer!="Apple" and data_notification_color is defined -%}
-              {#- The rgb color object selector spits it out as list with r,g and b [255,0,0]. This conflicts with the notification-color documentation, which requires HEX values. It has now been fixed. Thanks to https://github.com/velijv/home-assistant-color-helpers#rgb-to-hex -#}
-              {#- Converting the list of [r,g,b] to hex -#}
               {%- if data_notification_color|length==3 and data_notification_color[0]|is_number and data_notification_color[1]|is_number and data_notification_color[2]|is_number -%}
-              {%- for color in data_notification_color -%}
-              {%- set ns.hex_color=ns.hex_color+('%02x'%color) -%}
-              {%- endfor -%}
-              {%- set ns.data=ns.data+[("color",ns.hex_color)] -%}
+              {%- set ns.data=ns.data+[("color",rgb_to_hex(data_notification_color))] -%}
               {%- endif -%}
               {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/notifications-basic#notification-sensitivity--lock-screen-visibility -#}
@@ -1315,20 +2405,73 @@ sequence:
               ) -%}
               {%- set ns.data=ns.data+[("url",data_clickaction_url)] -%}
               {%- endif -%}
+              {%- set live_notification = data_live_update is defined and data_live_update == true and notify_message | lower != 'clear_notification' -%}
+              {%- set title_enabled = notify_title is defined and (notify_tts is not defined or not bool(notify_tts,false)) -%}
+              {%- if notify_message | lower not in ['tts','clear_notification','remove_channel'] -%}
+              {%- if manufacturer=="Apple" -%}
+              {%- set communication_icon = not live_notification and data_ios_communication_icon is defined and
+                data_ios_communication_icon == true and title_enabled and notify_title is string and notify_title | trim | length > 0 -%}
+              {%- if communication_icon and data_icon_url is defined -%}
+              {%- set ns.data=ns.data+[("icon_url",data_icon_url)] -%}
+              {%- elif (live_notification or communication_icon) and data_notification_icon is defined and
+                data_notification_icon is string and data_notification_icon | regex_match('^mdi:[a-z0-9-]+$') -%}
+              {%- set ns.data=ns.data+[("notification_icon",data_notification_icon)] -%}
+              {%- if data_notification_icon_color is defined -%}
+              {%- set ns.data=ns.data+[("notification_icon_color",rgb_to_hex(data_notification_icon_color))] -%}
+              {%- endif -%}
+              {%- if (communication_icon or data_notification_icon_color is not defined) and
+                data_notification_color is defined and data_notification_color is sequence and
+                data_notification_color is not mapping and data_notification_color | length == 3 and
+                data_notification_color | select('integer') | list | length == 3 and
+                data_notification_color | min >= 0 and data_notification_color | max <= 255 -%}
+              {%- set color_key = "color" if communication_icon else "notification_icon_color" -%}
+              {%- set ns.data=ns.data+[(color_key,rgb_to_hex(data_notification_color))] -%}
+              {%- endif -%}
+              {%- endif -%}
+              {%- elif not live_notification and data_icon_url is defined -%}
+              {%- set ns.data=ns.data+[("icon_url",data_icon_url)] -%}
+              {%- endif -%}
+              {%- endif -%}
+              {%- if live_notification and notify_message not in ['TTS','remove_channel'] -%}
+              {%- if data_critical_text is defined -%}
+              {%- set ns.data=ns.data+[("critical_text",data_critical_text)] -%}
+              {%- endif -%}
+              {%- if manufacturer=="Apple" -%}
+              {%- if data_silent is defined and data_silent == true -%}
+              {%- set ns.data=ns.data+[("silent",true)] -%}
+              {%- endif -%}
+              {%- for key, value in [
+                ("background_color", data_background_color),
+                ("text_color", data_text_color),
+                ("progress_bar_color", data_progress_bar_color)
+              ] if value is defined -%}
+              {%- set ns.data=ns.data+[(key, value if value is string else rgb_to_hex(value))] -%}
+              {%- endfor -%}
+              {%- if data_progress_bar_direction is defined -%}
+              {%- set ns.data=ns.data+[("progress_bar_direction",data_progress_bar_direction)] -%}
+              {%- endif -%}
+              {%- if data_relevance_score is defined -%}
+              {%- set ns.data=ns.data+[("relevance_score",data_relevance_score|float)] -%}
+              {%- endif -%}
+              {%- endif -%}
+              {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/notifications-basic#chronometer-notifications -#}
+              {%- set absolute_timer_enabled = data_chronometer_enable is defined and bool(data_chronometer_enable,false)==true -%}
               {#- Sometime the data_chronometer is set to data_chronometer="undefined 00:00:00". this will fix this issue -#}
-              {%- if manufacturer!="Apple" and data_chronometer is defined and data_chronometer!="undefined 00:00:00" and (as_timestamp(data_chronometer,default=0)|float()>0 or strptime(data_chronometer, 'undefined %H:%M:%S',default=0)!=0) -%}
+              {%- if data_chronometer_seconds is defined and live_notification -%}
+              {%- set ns.data=ns.data+[("chronometer",true),("when",data_chronometer_seconds|int),("when_relative",true)] -%}
+              {%- elif (manufacturer!="Apple" or (live_notification and absolute_timer_enabled)) and data_chronometer is defined and data_chronometer!="undefined 00:00:00" and (as_timestamp(data_chronometer,default=0)|float()>0 or strptime(data_chronometer, 'undefined %H:%M:%S',default=0)!=0) -%}
               {%- if strptime(data_chronometer, 'undefined %H:%M:%S',default=0)!=0 -%}
               {%- set when=as_timestamp(strptime(data_chronometer, 'undefined %H:%M:%S').replace(year=now().year,month=now().month,day=now().day))|float -%}
               {%- else -%}
               {%- set when=as_timestamp(data_chronometer,default=as_timestamp(now()))|float() -%}
               {%- endif -%}
 
-              {%- if data_chronometer_enable is defined and bool(data_chronometer_enable,false)==true -%}
+              {%- if absolute_timer_enabled -%}
               {%- set ns.data=ns.data+[("chronometer",true)] -%}
               {%- endif -%}
 
-              {%- set ns.data=ns.data+[("when",(when|int|string()))] -%}
+              {%- set ns.data=ns.data+[("when",when|int if manufacturer=="Apple" else when|int|string)] -%}
               {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/critical-notifications/#ios -#}
               {%- if manufacturer=="Apple" and data_critical is defined -%}
@@ -1378,7 +2521,9 @@ sequence:
               {%- if data_camera is defined -%}
               {#- * data_camera: camera.name -#}
               {%- set attachment=[] -%}
-              {%- if states(data_camera)!="unknown" -%}
+              {%- if data_camera is string and data_camera | regex_match('^image\\.[a-z0-9_]+\\Z') -%}
+                {%- set attachment=[("image","/api/image_proxy/"~data_camera)] -%}
+              {%- elif states(data_camera)!="unknown" -%}
                 {%- if manufacturer!="Apple" -%}
                 {#- https://companion.home-assistant.io/docs/notifications/notification-attachments#automatic-snapshots -#}
                 {%- set attachment=[("image","/api/camera_proxy/"~data_camera)] -%}
@@ -1394,7 +2539,7 @@ sequence:
                 {%- if states(data_camera) == "unknown" and data_camera is search("/thumbnail",ignorecase=False) -%}
                 {%- set attachment=[("image",data_camera)]+[("video",(data_camera|replace("/thumbnail","")))] -%}
                 {%- endif -%}
-                {%- if states(data_camera) == "unknown" and (data_camera|regex_match('^((\/)(\w+)){5}$', ignorecase=False)) -%}
+                {%- if states(data_camera) == "unknown" and (data_camera|regex_match('^(/\\w+){5}$', ignorecase=False)) -%}
                 {%- set attachment=[("video",data_camera)] -%}
                 {%- endif -%}
               {%- endif -%}
@@ -1435,6 +2580,11 @@ sequence:
               {%- set attachment=[("image",data_camera)] -%}
               {%- endif -%}
               {%- set ns.data=ns.data+attachment -%}
+              {%- endif -%}
+              {%- if manufacturer=="Apple" and not live_notification and
+                notify_message | lower not in ['tts','clear_notification','remove_channel'] and
+                data_ios_attachment is defined and data_ios_attachment -%}
+              {%- set ns.data=ns.data+[("attachment",data_ios_attachment)] -%}
               {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/notification-sounds -#}
               {#- https://companion.home-assistant.io/docs/notifications/notifications-basic#sounds -#}
@@ -1481,6 +2631,29 @@ sequence:
               {%- endif -%}
               {%- set ns.data=ns.data+[("presentation_options",list.allowed_value)] -%}
               {%- endif -%}
+              {#- https://companion.home-assistant.io/docs/integrations/siri-shortcuts#executing-a-shortcut-via-home-assistant-notifications -#}
+              {%- if manufacturer=="Apple" and not live_notification and
+                     notify_message | lower not in ['tts','clear_notification','remove_channel'] and
+                     data_shortcut is defined and data_shortcut is mapping -%}
+              {%- set shortcut=namespace(values=[]) -%}
+              {%- if 'name' in data_shortcut -%}
+              {%- set shortcut.values=shortcut.values+[("name",data_shortcut.name)] -%}
+              {%- endif -%}
+              {%- if 'ignore_result' in data_shortcut -%}
+              {%- set shortcut.values=shortcut.values+[("ignore_result",data_shortcut.ignore_result)] -%}
+              {%- endif -%}
+              {%- if 'inputs' in data_shortcut and data_shortcut.inputs is mapping -%}
+              {%- for key, value in data_shortcut.inputs.items() -%}
+              {%- set shortcut.values=shortcut.values+[(key,value)] -%}
+              {%- endfor -%}
+              {%- endif -%}
+              {%- for key, value in data_shortcut.items() -%}
+              {%- if key not in ['name','inputs','ignore_result'] -%}
+              {%- set shortcut.values=shortcut.values+[(key,value)] -%}
+              {%- endif -%}
+              {%- endfor -%}
+              {%- set ns.data=ns.data+[("shortcut",dict.from_keys(shortcut.values))] -%}
+              {%- endif -%}
               {#- https://companion.home-assistant.io/docs/notifications/actionable-notifications -#}
               {#- Android and iOS accept different type of actions, and this will filter those that are allowed per OS (according to the docs) -#}
               {%- if data_actions is defined -%}
@@ -1520,7 +2693,7 @@ sequence:
               {%- set ns.data=ns.data+[("push",dict.from_keys(ns.push))] -%}
               {%- endif -%}
               {#- message and title are basic entries, but title is optional -#}
-              {%- if notify_title is defined and (notify_tts is not defined or (notify_tts is defined and bool(notify_tts,false)==false)) -%}
+              {%- if title_enabled -%}
               {%- set ns.servicedata=ns.servicedata+[("title",notify_title)] -%}
               {%- endif -%}
               {#- make sure that the message: <value> has an default value or is formatted correctly -#}
@@ -1601,6 +2774,10 @@ sequence:
                       {%- set servicedata=dict((servicedata),**({'message':'TTS'})) -%}
                       {%- endif -%}
 
+                      {%- if 'vibrationPattern' in servicedata.data or 'ledColor' in servicedata.data -%}
+                      {%- set car_data=dict.from_keys(servicedata.data.items() | rejectattr('0','in',['vibrationPattern','ledColor']) | list) -%}
+                      {%- set servicedata=dict(servicedata, data=car_data) -%}
+                      {%- endif -%}
                       {#- Finally remove the old title from the dict -#}
                       {%- set servicedata=dict.from_keys(servicedata.items()|rejectattr('0','in','title')|list)%}
 

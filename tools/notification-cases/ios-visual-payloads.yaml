@@ -1,0 +1,123 @@
+- name: Styled iOS countdown converts picker colors and keeps explicit zero
+  variables:
+    <<:
+      - &timer
+        notify_title: Washing Machine
+        notify_message: Started
+        data_tag: washer_cycle
+        data_live_update: true
+        data_chronometer_seconds: 2700
+      - &style
+        data_background_color: [16, 24, 32]
+        data_text_color: [255, 255, 255]
+        data_progress_bar_color: [0, 15, 80]
+        data_progress_bar_direction: increasing
+        data_relevance_score: 0
+    manufacturer: Apple
+  expected_payload:
+    title: Washing Machine
+    message: Started
+    data:
+      <<:
+        - &timer_payload
+          tag: washer_cycle
+          live_update: true
+          chronometer: true
+          when: 2700
+          when_relative: true
+        - &style_payload
+          background_color: "#101820"
+          text_color: "#ffffff"
+          progress_bar_color: "#000f50"
+          progress_bar_direction: increasing
+          relevance_score: 0.0
+- name: Same-tag iOS update sends fractional score and decreasing direction
+  variables:
+    <<: [*timer, *style]
+    manufacturer: Apple
+    notify_message: Rinsing
+    data_text_color: white
+    data_progress_bar_color: "#4CAF50"
+    data_progress_bar_direction: decreasing
+    data_relevance_score: 0.333
+  expected_payload:
+    title: Washing Machine
+    message: Rinsing
+    data:
+      <<: [*timer_payload, *style_payload]
+      text_color: white
+      progress_bar_color: "#4CAF50"
+      progress_bar_direction: decreasing
+      relevance_score: 0.333
+- name: Android ignores style fields on the same live update
+  variables:
+    <<: [*timer, *style]
+    manufacturer: Google
+    notify_message: Rinsing
+    data_notification_color: [14, 216, 192]
+  expected_payload:
+    title: Washing Machine
+    message: Rinsing
+    data:
+      <<: *timer_payload
+      color: "#0ed8c0"
+- name: iOS countdown defaults stay absent
+  variables:
+    <<: *timer
+    manufacturer: Apple
+  expected_payload:
+    title: Washing Machine
+    message: Started
+    data: *timer_payload
+- name: Score at the upper limit can be used without colors
+  variables:
+    <<: *timer
+    manufacturer: Apple
+    data_relevance_score: 1
+    data_silent: true
+    data_critical_text: Washing
+  expected_payload:
+    title: Washing Machine
+    message: Started
+    data:
+      <<: *timer_payload
+      relevance_score: 1.0
+      silent: true
+      critical_text: Washing
+- name: Standard iOS notification ignores style fields
+  variables:
+    <<: *style
+    manufacturer: Apple
+    notify_message: Started
+    data_tag: washer_cycle
+  expected_payload:
+    message: Started
+    data: {tag: washer_cycle}
+- name: Explicit false ignores style fields
+  variables:
+    <<: *style
+    manufacturer: Apple
+    notify_message: Started
+    data_tag: washer_cycle
+    data_live_update: false
+  expected_payload:
+    message: Started
+    data: {tag: washer_cycle, live_update: false}
+- name: Same-tag clear command omits style fields
+  variables:
+    <<: *style
+    manufacturer: Apple
+    notify_message: CLEAR_NOTIFICATION
+    data_tag: washer_cycle
+    data_live_update: true
+  expected_payload: &clear
+    message: clear_notification
+    data: {tag: washer_cycle, live_update: true}
+- name: Clear toggle also omits style fields
+  variables:
+    <<: *style
+    manufacturer: Apple
+    data_tag: washer_cycle
+    data_live_update: true
+    data_tag_clear_notification: true
+  expected_payload: *clear

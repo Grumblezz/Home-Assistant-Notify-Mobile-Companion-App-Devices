@@ -1,0 +1,57 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "20*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Validate and publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Validate tag and blueprint version
+        run: uv run --locked python tools/check_release_version.py "${GITHUB_REF_NAME}"
+
+      - name: Install locked dependencies
+        run: uv sync --locked --group lint --group test
+
+      - name: Check formatting
+        run: uv run --locked --group lint black --check tools
+
+      - name: Run linters
+        run: |
+          uv run --locked --group lint pylint tools
+          uv run --locked --group lint pyright
+
+      - name: Run Python tests
+        run: uv run --locked --group test pytest
+
+      - name: Check offline notification use cases
+        run: uv run --locked python tools/check_notification_payloads.py tools/notification-cases/*.yaml
+
+      - name: Generate release notes
+        run: uv run --locked python tools/generate_release_notes.py --tag "${GITHUB_REF_NAME}" --output "${RUNNER_TEMP}/release-notes.md"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "${GITHUB_REF_NAME}" --verify-tag --notes-file "${RUNNER_TEMP}/release-notes.md" --title "${GITHUB_REF_NAME}"

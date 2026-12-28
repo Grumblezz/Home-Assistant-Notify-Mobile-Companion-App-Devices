@@ -1,0 +1,10 @@
+action: script.notify_mobile_app_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_ANDROID_DEVICE_ID
+    - REPLACE_WITH_IOS_DEVICE_ID
+  notify_title: Ordinary Timer Test
+  notify_message: Android timer and ordinary iOS message
+  data_tag: timer-parity-34-ordinary
+  data_chronometer: "{{ (now() + timedelta(minutes=5)).isoformat() }}"
+  data_chronometer_enable: true

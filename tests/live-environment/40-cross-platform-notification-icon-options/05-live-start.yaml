@@ -1,0 +1,13 @@
+action: script.notify_mobile_app_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_ANDROID_DEVICE_ID
+    - REPLACE_WITH_IOS_DEVICE_ID
+  notify_title: Issue 40 - Washer
+  notify_message: Cycle in progress
+  data_tag: icons-40-live
+  data_live_update: true
+  data_notification_icon: mdi:washing-machine
+  data_notification_icon_color: [255, 215, 0]  # iOS: gold icon
+  data_background_color: [88, 28, 135]        # iOS: purple card
+  data_notification_color: [255, 64, 0]       # Android: orange-red tint

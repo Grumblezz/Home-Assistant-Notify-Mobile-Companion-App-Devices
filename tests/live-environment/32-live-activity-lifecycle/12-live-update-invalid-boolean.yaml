@@ -1,0 +1,9 @@
+action: script.notify_mobile_app_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_ANDROID_DEVICE_ID
+    - REPLACE_WITH_IOS_DEVICE_ID
+  notify_title: Invalid Boolean
+  notify_message: This should not send
+  data_tag: test-invalid-boolean
+  data_live_update: "false"

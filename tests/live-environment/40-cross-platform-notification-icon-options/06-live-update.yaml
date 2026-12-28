@@ -1,0 +1,13 @@
+action: script.notify_mobile_app_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_ANDROID_DEVICE_ID
+    - REPLACE_WITH_IOS_DEVICE_ID
+  notify_title: Issue 40 - Washer
+  notify_message: Cycle complete
+  data_tag: icons-40-live
+  data_live_update: true
+  data_notification_icon: mdi:check
+  data_notification_color: [76, 175, 80]
+  data_background_color: [16, 24, 32]
+  data_icon_url: /local/icons/laundry.png

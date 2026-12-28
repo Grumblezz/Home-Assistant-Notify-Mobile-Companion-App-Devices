@@ -1,0 +1,11 @@
+action: script.notify_mobile_app_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_ANDROID_DEVICE_ID
+    - REPLACE_WITH_IOS_DEVICE_ID
+  notify_title: Issue 38 - Invalid input
+  notify_message: This should not be sent
+  data_tag: visual-38-invalid
+  data_live_update: true
+  data_progress_bar_direction: sideways
+  data_relevance_score: 0.5

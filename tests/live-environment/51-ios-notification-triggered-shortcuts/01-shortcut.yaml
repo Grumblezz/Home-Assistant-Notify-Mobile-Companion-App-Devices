@@ -1,0 +1,12 @@
+action: script.notify_mobile_app_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_IOS_DEVICE_ID
+  notify_home_or_away: Both
+  notify_title: Evening routine
+  notify_message: Run the evening lights
+  data_shortcut:
+    name: Evening routine
+    inputs:
+      room: Living room
+      scene: Dim

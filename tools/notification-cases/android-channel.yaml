@@ -1,0 +1,118 @@
+- name: Both channel settings go to Android as strings
+  variables:
+    <<: &doorbell
+      manufacturer: Google
+      notify_message: Doorbell
+      data_channel: Doorbell alerts
+    data_vibration_pattern: &pattern [{duration_ms: 0}, {duration_ms: 250}, {duration_ms: 100}, {duration_ms: 250}]
+    data_led_color: &doorbell_color [45, 245, 109]
+  expected_payload:
+    message: Doorbell
+    data: {channel: Doorbell alerts, vibrationPattern: "0, 250, 100, 250", ledColor: "#2df56d"}
+- name: The same settings are omitted on Apple
+  variables:
+    <<: *doorbell
+    manufacturer: Apple
+    data_vibration_pattern: *pattern
+    data_led_color: *doorbell_color
+  expected_payload:
+    message: Doorbell
+    data: {channel: Doorbell alerts}
+- name: Vibration can be supplied on its own
+  variables:
+    <<: *doorbell
+    data_vibration_pattern: [{duration_ms: 0}, {duration_ms: 250.0}]
+  expected_payload:
+    message: Doorbell
+    data: {channel: Doorbell alerts, vibrationPattern: "0, 250"}
+- name: An RGB LED color can be supplied on its own with zero-padded hex components
+  variables:
+    <<: *doorbell
+    data_led_color: &red [255, 0, 0]
+  expected_payload:
+    message: Doorbell
+    data: {channel: Doorbell alerts, ledColor: "#ff0000"}
+- name: Existing channel and importance behavior is unchanged
+  variables:
+    <<: *doorbell
+    data_importance: high
+  expected_payload:
+    message: Doorbell
+    data: {channel: Doorbell alerts, priority: high, importance: high, ttl: 0}
+- name: Clear does not send channel settings
+  variables:
+    <<: *doorbell
+    notify_message: clear_notification
+    data_tag: doorbell
+    data_vibration_pattern: *pattern
+    data_led_color: *red
+  expected_payload:
+    message: clear_notification
+    data: {channel: Doorbell alerts, tag: doorbell}
+- name: TTS conversion does not send channel settings
+  variables:
+    <<: *doorbell
+    notify_tts: true
+    data_vibration_pattern: *pattern
+    data_led_color: *red
+  expected_payload:
+    message: TTS
+    data: {channel: Doorbell alerts, tts_text: Doorbell}
+- name: Channel removal does not send channel settings
+  variables:
+    <<: *doorbell
+    data_channel_remove: true
+    data_vibration_pattern: *pattern
+    data_led_color: *red
+  expected_payload:
+    message: remove_channel
+    data: {channel: Doorbell alerts}
+- name: LED color requires an explicit channel
+  variables: {data_led_color: *red}
+  expected_errors: &missing_channel
+    - data_vibration_pattern and data_led_color require a non-empty data_channel.
+- name: Whitespace alone is not a channel name
+  variables: {data_channel: "  ", data_vibration_pattern: *pattern}
+  expected_errors: *missing_channel
+- name: Reject a vibration row without a duration
+  variables: {data_channel: Doorbell alerts, data_vibration_pattern: [{duration_ms: 0}, {}]}
+  expected_errors: &bad_pattern
+    - data_vibration_pattern must be a non-empty list of duration_ms entries with non-negative whole milliseconds within Android's duration range.
+- name: Reject a vibration interval that cannot be parsed by the app
+  variables: {data_channel: Doorbell alerts, data_vibration_pattern: [{duration_ms: 0}, {duration_ms: 9223372036854775808}]}
+  expected_errors: *bad_pattern
+- name: Reject string vibration patterns
+  variables: {data_channel: Doorbell alerts, data_vibration_pattern: "0, 250"}
+  expected_errors: *bad_pattern
+- name: Reject empty vibration pattern lists
+  variables: {data_channel: Doorbell alerts, data_vibration_pattern: []}
+  expected_errors: *bad_pattern
+- name: Reject fractional vibration intervals
+  variables: {data_channel: Doorbell alerts, data_vibration_pattern: [{duration_ms: 0}, {duration_ms: 0.5}]}
+  expected_errors: *bad_pattern
+- name: Reject negative vibration intervals
+  variables: {data_channel: Doorbell alerts, data_vibration_pattern: [{duration_ms: 0}, {duration_ms: -1}]}
+  expected_errors: *bad_pattern
+- name: Reject boolean vibration intervals
+  variables: {data_channel: Doorbell alerts, data_vibration_pattern: [{duration_ms: 0}, {duration_ms: true}]}
+  expected_errors: *bad_pattern
+- name: Reject quoted vibration durations even if they look numeric
+  variables: {data_channel: Doorbell alerts, data_vibration_pattern: [{duration_ms: 0}, {duration_ms: "250"}]}
+  expected_errors: *bad_pattern
+- name: Reject a hex string instead of RGB input
+  variables: {data_channel: Doorbell alerts, data_led_color: "#ff0000"}
+  expected_errors: &bad_color
+    - data_led_color must be an RGB list of three integers between 0 and 255.
+- name: Reject an LED color component outside the RGB range
+  variables: {data_channel: Doorbell alerts, data_led_color: [256, 0, 0]}
+  expected_errors: *bad_color
+- name: Reject a non-integer LED color component
+  variables: {data_channel: Doorbell alerts, data_led_color: [0, 0, 15.5]}
+  expected_errors: *bad_color
+- name: Device Ring must not silently apply defaults to the alarm stream
+  variables:
+    <<: *doorbell
+    data_device_ring: "On"
+    data_led_color: *red
+  expected_errors:
+    - Device Ring On uses the alarm_stream channel. Turn Device Ring off or explicitly select alarm_stream to set channel defaults.

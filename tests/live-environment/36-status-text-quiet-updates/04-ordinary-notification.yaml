@@ -1,0 +1,11 @@
+action: script.notify_mobile_app_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_ANDROID_DEVICE_ID
+    - REPLACE_WITH_IOS_DEVICE_ID
+  notify_title: Issue 36 - Ordinary Notification
+  notify_message: This is not a Live Activity or Live Update.
+  data_tag: status-quiet-36-ordinary
+  data_critical_text: Not sent
+  data_silent: true
+  data_alert_once: true

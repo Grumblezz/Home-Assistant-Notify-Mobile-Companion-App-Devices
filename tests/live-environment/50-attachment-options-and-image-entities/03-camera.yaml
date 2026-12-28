@@ -1,0 +1,9 @@
+action: script.notify_mobile_app_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_ANDROID_DEVICE_ID
+    - REPLACE_WITH_IOS_DEVICE_ID
+  notify_message: "Issue 50: camera attachment"
+  data_camera: camera.test_camera
+  data_ios_attachment:
+    hide-thumbnail: true

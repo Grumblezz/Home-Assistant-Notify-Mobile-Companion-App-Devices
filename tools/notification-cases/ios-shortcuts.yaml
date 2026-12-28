@@ -1,0 +1,112 @@
+- name: iOS standard notification carries the named Shortcut
+  variables:
+    manufacturer: Apple
+    notify_message: Run a shortcut
+    data_shortcut:
+      name: Evening routine
+  expected_payload:
+    message: Run a shortcut
+    data:
+      shortcut: {name: Evening routine}
+- name: iOS Shortcut preserves string inputs and ignore_result
+  variables:
+    manufacturer: Apple
+    notify_message: Run a shortcut
+    data_shortcut:
+      name: Evening routine
+      inputs: {room: Kitchen, scene: Dim}
+      ignore_result: ignore
+  expected_payload:
+    message: Run a shortcut
+    data:
+      shortcut:
+        name: Evening routine
+        ignore_result: ignore
+        room: Kitchen
+        scene: Dim
+- name: Direct YAML input keys preserve documented string values
+  variables:
+    manufacturer: Apple
+    notify_message: Run a shortcut
+    data_shortcut:
+      name: Evening routine
+      room: Kitchen
+      scene: Dim
+  expected_payload:
+    message: Run a shortcut
+    data:
+      shortcut: {name: Evening routine, room: Kitchen, scene: Dim}
+- name: Android ignores the iOS Shortcut payload
+  variables:
+    manufacturer: Google
+    notify_message: Run a shortcut
+    data_shortcut: {name: Evening routine, room: Kitchen}
+  expected_payload:
+    message: Run a shortcut
+    data: {}
+- name: iOS clear notification ignores the Shortcut payload
+  variables:
+    manufacturer: Apple
+    notify_message: clear_notification
+    data_tag: shortcut-test
+    data_shortcut: {name: Evening routine}
+  expected_payload:
+    message: clear_notification
+    data: {tag: shortcut-test}
+- name: iOS TTS ignores the Shortcut payload
+  variables:
+    manufacturer: Apple
+    notify_tts: true
+    notify_message: TTS
+    data_shortcut: {name: Evening routine}
+  expected_payload:
+    message: TTS
+    data: {}
+- name: iOS channel removal ignores the Shortcut payload
+  variables:
+    manufacturer: Apple
+    notify_message: remove_channel
+    data_channel_remove: true
+    data_shortcut: {name: Evening routine}
+  expected_payload:
+    message: remove_channel
+    data: {}
+- name: iOS Live Update ignores the Shortcut payload
+  variables:
+    manufacturer: Apple
+    notify_title: Evening update
+    notify_message: Updating
+    data_tag: shortcut-test
+    data_live_update: true
+    data_shortcut: {name: Evening routine}
+  expected_payload:
+    title: Evening update
+    message: Updating
+    data: {tag: shortcut-test, live_update: true}
+- name: A missing Shortcut name is rejected
+  variables:
+    manufacturer: Apple
+    notify_message: Run a shortcut
+    data_shortcut: {inputs: {room: Kitchen}}
+  expected_errors:
+    - data_shortcut.name must be a non-empty string.
+- name: An empty Shortcut name is rejected
+  variables:
+    data_shortcut: {name: " "}
+  expected_errors:
+    - data_shortcut.name must be a non-empty string.
+- name: Shortcut inputs reject non-string values
+  variables:
+    data_shortcut: {name: Evening routine, inputs: {room: 4}}
+  expected_errors:
+    - data_shortcut.ignore_result must be a non-empty string; data_shortcut.inputs must be a mapping containing only string values.
+- name: ignore_result rejects a Boolean
+  variables:
+    data_shortcut: {name: Evening routine, ignore_result: true}
+  expected_errors:
+    - data_shortcut.ignore_result must be a non-empty string; data_shortcut.inputs must be a mapping containing only string values.
+- name: Direct YAML input keys reject non-string values
+  variables:
+    data_shortcut: {name: Evening routine, room: 4}
+  expected_errors:
+    - All direct data_shortcut input values must be strings.

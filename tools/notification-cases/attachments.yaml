@@ -1,0 +1,85 @@
+- name: Android routes an image entity to the image proxy
+  variables: &image_call
+    manufacturer: Google
+    notify_message: Attachment check
+    data_camera: image.package
+  expected_payload: &image_payload
+    message: Attachment check
+    data: {image: /api/image_proxy/image.package}
+- name: iOS routes an image entity to the same image proxy
+  variables:
+    <<: *image_call
+    manufacturer: Apple
+  expected_payload: *image_payload
+- name: iOS override retains the standard source and preserves explicit false
+  variables:
+    <<: *image_call
+    manufacturer: Apple
+    data_ios_attachment: &options
+      url: /media/local/override.jpg
+      content-type: jpg
+      hide-thumbnail: false
+      lazy: true
+  expected_payload:
+    message: Attachment check
+    data:
+      image: /api/image_proxy/image.package
+      attachment: *options
+- name: Android ignores the iOS override and keeps the standard source
+  variables:
+    <<: *image_call
+    data_ios_attachment: *options
+  expected_payload: *image_payload
+- name: Explicit proxy path and empty options retain a plain image payload
+  variables:
+    <<: *image_call
+    manufacturer: Apple
+    data_camera: /api/image_proxy/image.package
+    data_ios_attachment: {}
+  expected_payload: *image_payload
+- name: Nest thumbnail still sends both thumbnail and video
+  variables:
+    <<: *image_call
+    data_camera: /api/nest/event_media/device/event/thumbnail
+  expected_payload:
+    message: Attachment check
+    data:
+      image: /api/nest/event_media/device/event/thumbnail
+      video: /api/nest/event_media/device/event
+- name: iOS Live Activity leaves attachment options out
+  variables:
+    <<: *image_call
+    manufacturer: Apple
+    data_live_update: true
+    data_tag: attachment-test
+    data_ios_attachment: *options
+  expected_payload:
+    message: Attachment check
+    data: {tag: attachment-test, live_update: true, image: /api/image_proxy/image.package}
+- name: iOS clear leaves attachment options out
+  variables:
+    manufacturer: Apple
+    notify_message: clear_notification
+    data_tag: attachment-test
+    data_ios_attachment: *options
+  expected_payload:
+    message: clear_notification
+    data: {tag: attachment-test}
+- name: Reject a quoted Boolean before delivering to any platform
+  variables:
+    <<: *image_call
+    data_ios_attachment: {lazy: "false"}
+  expected_errors: &invalid_options
+    - "data_ios_attachment must be a mapping with an HTTP(S) URL or Home Assistant path, a file extension without a dot, and boolean hide-thumbnail and lazy options, as applicable."
+- name: Reject an invalid override URL
+  variables: {data_ios_attachment: {url: "//example.com/photo.jpg"}}
+  expected_errors: *invalid_options
+- name: Reject a MIME type where a file extension is expected
+  variables: {data_ios_attachment: {content-type: "image/jpeg"}}
+  expected_errors: *invalid_options
+- name: Reject an unknown option rather than sending it
+  variables: {data_ios_attachment: {hide_thumbnail: true}}
+  expected_errors: *invalid_options
+- name: Reject a list instead of a mapping
+  variables: {data_ios_attachment: [{lazy: true}]}
+  expected_errors: *invalid_options

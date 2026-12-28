@@ -1,0 +1,12 @@
+action: script.notify_mobile_app_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_ANDROID_DEVICE_ID
+    - REPLACE_WITH_IOS_DEVICE_ID
+  notify_title: Issue 36 - Washing Machine
+  notify_message: Rinse cycle in progress
+  data_tag: status-quiet-36
+  data_live_update: true
+  data_critical_text: Rinsing
+  data_silent: true
+  data_alert_once: true

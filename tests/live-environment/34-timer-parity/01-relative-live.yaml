@@ -1,0 +1,10 @@
+action: script.notify_mobile_app_devices
+data:
+  notify_devices:
+    - REPLACE_WITH_ANDROID_DEVICE_ID
+    - REPLACE_WITH_IOS_DEVICE_ID
+  notify_title: Live Timer Test
+  notify_message: Relative countdown
+  data_tag: timer-parity-34
+  data_live_update: true
+  data_chronometer_seconds: 2700

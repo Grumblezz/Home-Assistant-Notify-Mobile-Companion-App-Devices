@@ -1,0 +1,44 @@
+- name: Reject a score below zero
+  variables:
+    <<: &live {data_live_update: true, data_tag: washer_cycle}
+    data_relevance_score: -0.001
+  expected_errors: &bad_score
+    - data_relevance_score must be a number between 0 and 1.
+- name: Reject a score above one
+  variables: {<<: *live, data_relevance_score: 1.001}
+  expected_errors: *bad_score
+- name: Reject a boolean score
+  variables: {<<: *live, data_relevance_score: true}
+  expected_errors: *bad_score
+- name: Reject a nonnumeric score
+  variables: {<<: *live, data_relevance_score: oops}
+  expected_errors: *bad_score
+- name: Reject a null score
+  variables: {<<: *live, data_relevance_score: null}
+  expected_errors: *bad_score
+- name: Reject NaN
+  variables: {<<: *live, data_relevance_score: .nan}
+  expected_errors: *bad_score
+- name: Reject infinity
+  variables: {<<: *live, data_relevance_score: .inf}
+  expected_errors: *bad_score
+- name: Reject unsupported bar direction
+  variables: {<<: *live, data_progress_bar_direction: sideways}
+  expected_errors: &bad_direction
+    - data_progress_bar_direction must be increasing or decreasing.
+- name: Reject null bar direction
+  variables: {<<: *live, data_progress_bar_direction: null}
+  expected_errors: *bad_direction
+- name: Reject a blank color
+  variables: {<<: *live, data_background_color: " "}
+  expected_errors: &bad_color
+    - data_background_color, data_text_color, and data_progress_bar_color must be non-empty color strings or RGB lists of three integers between 0 and 255.
+- name: Reject an incomplete RGB color
+  variables: {<<: *live, data_progress_bar_color: [12, 34]}
+  expected_errors: *bad_color
+- name: Reject an RGB channel above 255
+  variables: {<<: *live, data_text_color: [256, 0, 0]}
+  expected_errors: *bad_color
+- name: Reject a non-integer RGB channel
+  variables: {<<: *live, data_background_color: [true, 0, 1.5]}
+  expected_errors: *bad_color

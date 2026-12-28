@@ -1,0 +1,5 @@
+action: script.notify_mobile_app_devices
+data:
+  notify_people:
+    - person.test_person_without_mobile_app
+  notify_message: Issue 59 - Empty or stale person selection
