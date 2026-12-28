@@ -1,4 +1,4 @@
-action: script.notify_devices
+action: script.notify_mobile_app_devices
 data:
   notify_people:
     - person.test_person_without_mobile_app

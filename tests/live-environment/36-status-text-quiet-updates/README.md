@@ -17,7 +17,7 @@ ordinary notifications, validation, and clearing.
 
 Create an isolated script from the feature branch blueprint, using a separate
 blueprint path and script entity from production. The examples use
-`script.notify_devices_issue_36`; replace it if your test script has a different
+`script.notify_mobile_app_devices_issue_36`; replace it if your test script has a different
 entity ID.
 
 Copy one YAML file at a time into **Developer Tools > Actions > YAML mode**.
@@ -29,14 +29,14 @@ scripts.
 
 ## Test cases
 
-| Case | YAML example | Expected behavior |
-| --- | --- | --- |
-| 01 - Start | [`01-start.yaml`](01-start.yaml) | Both payloads contain `critical_text: Washing` and neither quiet key. A new activity appears on each device and can alert normally. Compare the main message with the separate status text; check the Lock Screen/Dynamic Island on iOS and status-bar chip on Android. |
-| 02 - Quiet update | [`02-quiet-update.yaml`](02-quiet-update.yaml) | Both payloads contain `critical_text: Rinsing`. iOS gets `silent: true`, not `alert_once`; Android gets `alert_once: true`, not `silent`. The activity updates without repeating the alert. |
-| 03 - Quiet update with timer | [`03-quiet-update-with-timer.yaml`](03-quiet-update-with-timer.yaml) | Both payloads retain `critical_text`. Android shows an advancing countdown in the status-bar chip. |
-| 04 - Ordinary notification | [`04-ordinary-notification.yaml`](04-ordinary-notification.yaml) | A separate tag is used. Neither payload contains `critical_text` or `silent`; Android receives `alert_once: true`, while iOS does not. |
-| 05 - Invalid input | [`05-invalid-input.yaml`](05-invalid-input.yaml) | Validation stops with `data_silent must be a boolean.` No notify action runs. For the second check, use `data_silent: true` and unquoted `data_critical_text: 123`; expect a string validation error. |
-| 06 - Clear | [`06-clear.yaml`](06-clear.yaml) | Sends `message: clear_notification` with the original test tag and neither new key. The activity disappears on both devices. |
+| Case                         | YAML example                                                         | Expected behavior                                                                                                                                                                                                                                                       |
+| ---------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01 - Start                   | [`01-start.yaml`](01-start.yaml)                                     | Both payloads contain `critical_text: Washing` and neither quiet key. A new activity appears on each device and can alert normally. Compare the main message with the separate status text; check the Lock Screen/Dynamic Island on iOS and status-bar chip on Android. |
+| 02 - Quiet update            | [`02-quiet-update.yaml`](02-quiet-update.yaml)                       | Both payloads contain `critical_text: Rinsing`. iOS gets `silent: true`, not `alert_once`; Android gets `alert_once: true`, not `silent`. The activity updates without repeating the alert.                                                                             |
+| 03 - Quiet update with timer | [`03-quiet-update-with-timer.yaml`](03-quiet-update-with-timer.yaml) | Both payloads retain `critical_text`. Android shows an advancing countdown in the status-bar chip.                                                                                                                                                                      |
+| 04 - Ordinary notification   | [`04-ordinary-notification.yaml`](04-ordinary-notification.yaml)     | A separate tag is used. Neither payload contains `critical_text` or `silent`; Android receives `alert_once: true`, while iOS does not.                                                                                                                                  |
+| 05 - Invalid input           | [`05-invalid-input.yaml`](05-invalid-input.yaml)                     | Validation stops with `data_silent must be a boolean.` No notify action runs. For the second check, use `data_silent: true` and unquoted `data_critical_text: 123`; expect a string validation error.                                                                   |
+| 06 - Clear                   | [`06-clear.yaml`](06-clear.yaml)                                     | Sends `message: clear_notification` with the original test tag and neither new key. The activity disappears on both devices.                                                                                                                                            |
 
 ### Run notes
 

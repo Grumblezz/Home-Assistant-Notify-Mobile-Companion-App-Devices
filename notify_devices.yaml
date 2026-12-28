@@ -51,7 +51,7 @@ blueprint:
     ### Example 1 ###
     Send a persistent notification, that the user can't remove.
     ```
-    action: script.notify_devices
+    action: script.notify_mobile_app_devices
     data:
       notify_home_or_away: Both
       data_notification_icon: mdi:human-greeting-variant
@@ -66,7 +66,7 @@ blueprint:
     ### Example 2 ###
     Send a clean_persistent notification, so the notification is removed.
     ```
-    action: script.notify_devices
+    action: script.notify_mobile_app_devices
     data:
       notify_home_or_away: Both
       data_tag: Use this tag when you need to remove it
@@ -91,7 +91,7 @@ blueprint:
      * data_camera: /media/local/audio.mp3
      * data_camera: https://example.com/audio.mp3
     ```
-    action: script.notify_devices
+    action: script.notify_mobile_app_devices
     data:
       notify_home_or_away: Both
       data_notification_icon: mdi:cctv
@@ -104,7 +104,7 @@ blueprint:
     ```
     Sends a Nest camera image file 
     ```
-    action: script.notify_devices
+    action: script.notify_mobile_app_devices
     data:
       notify_home_or_away: Both
       data_notification_icon: mdi:cctv
@@ -125,7 +125,7 @@ blueprint:
     Click [here](https://companion.home-assistant.io/docs/notifications/actionable-notifications#building-actionable-notifications) for the documentation
     **This script filters the actions per device. This means you can send information to Android and iOS device simultaneously 🙂 .**
     ```
-    action: script.notify_devices
+    action: script.notify_mobile_app_devices
     data:
       notify_home_or_away: Both
       data_notification_icon: mdi:gesture-tap-button
@@ -163,7 +163,7 @@ blueprint:
     Send updates with the same tag to replace the notification. `data_progress`
     is a whole-number percentage; the maximum is always 100.
     ```
-    action: script.notify_devices
+    action: script.notify_mobile_app_devices
     data:
       notify_title: File transfer
       notify_message: File transfer in progress
@@ -180,7 +180,7 @@ blueprint:
     For a same-tag update, repeat the styling and change `data_progress`.
     To remove the bar, omit both fields and use `data_progress_remove`.
     ```yaml
-    action: script.notify_devices
+    action: script.notify_mobile_app_devices
     data:
       notify_message: File transfer
       data_tag: file-transfer
@@ -200,7 +200,7 @@ blueprint:
     Start or update a live update with a matching tag. Reuse the tag for updates
     and clear it with `data_tag_clear_notification: true`.
     ```yaml
-    action: script.notify_devices
+    action: script.notify_mobile_app_devices
     data:
       notify_title: Washing Machine
       notify_message: Cycle started
@@ -210,7 +210,7 @@ blueprint:
     ```
     Send a follow-up with the same tag to update the status quietly:
     ```yaml
-    action: script.notify_devices
+    action: script.notify_mobile_app_devices
     data:
       notify_title: Washing Machine
       notify_message: Rinse cycle in progress
@@ -234,7 +234,7 @@ blueprint:
 
     ### Example 7: Styled iOS Live Activity countdown ###
     ```yaml
-    action: script.notify_devices
+    action: script.notify_mobile_app_devices
     data:
       notify_title: Washing Machine
       notify_message: Cycle in progress
@@ -257,7 +257,7 @@ blueprint:
 
     ### Example 8: Custom sender icon on iOS ###
     ```yaml
-    action: script.notify_devices
+    action: script.notify_mobile_app_devices
     data:
       notify_title: Laundry
       notify_message: The wash is done

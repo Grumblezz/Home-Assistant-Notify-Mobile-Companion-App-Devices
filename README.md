@@ -43,6 +43,11 @@ This blueprint requires Home Assistant Core 2026.7.0 or later.
   * Try out the examples (at the end of this article)
 * Use the script in your automation to send notifications to your mobile device :partying_face: :partying_face: :partying_face:
 
+## FAQ and troubleshooting
+
+See [Frequently asked questions](./FAQ.md) for setup, targeting, delivery
+troubleshooting, platform limitations, templates, and notification throttling.
+
 ## Usefull examples
 
 ### Person and direct-device targeting
@@ -51,7 +56,7 @@ Select one or more Home Assistant people to notify their associated registered
 Mobile App devices:
 
 ```yaml
-action: script.notify_devices
+action: script.notify_mobile_app_devices
 data:
   notify_people:
     - person.alice
@@ -64,7 +69,7 @@ is sent one notification, and zone, exclusion, and Home/Away filters apply after
 the merged list is deduplicated:
 
 ```yaml
-action: script.notify_devices
+action: script.notify_mobile_app_devices
 data:
   notify_people:
     - person.alice
@@ -84,7 +89,7 @@ for later updates. Android Live Updates require `notify_title`; iOS activity
 titles are also sent when provided.
 
 ```yaml
-action: script.notify_devices
+action: script.notify_mobile_app_devices
 data:
   notify_title: Washing Machine
   notify_message: Cycle started
@@ -98,7 +103,7 @@ live update in place. `data_live_update: false` emits `live_update: false`; it
 does not clear or dismiss the notification:
 
 ```yaml
-action: script.notify_devices
+action: script.notify_mobile_app_devices
 data:
   notify_message: Stop live update state
   data_tag: washer_cycle
@@ -124,7 +129,7 @@ After starting the washing machine activity above, reuse its tag to update the
 message and short supplementary status text without alerting again:
 
 ```yaml
-action: script.notify_devices
+action: script.notify_mobile_app_devices
 data:
   notify_title: Washing Machine
   notify_message: Rinse cycle in progress
@@ -154,7 +159,7 @@ timer without further pushes. Supplying the duration enables the timer; no
 separate toggle is needed.
 
 ```yaml
-action: script.notify_devices
+action: script.notify_mobile_app_devices
 data:
   notify_title: Washing Machine
   notify_message: Cycle in progress
@@ -181,7 +186,7 @@ the same tag without timer fields, as above.
 Add any of these optional fields to style an iOS Live Activity countdown:
 
 ```yaml
-action: script.notify_devices
+action: script.notify_mobile_app_devices
 data:
   notify_title: Washing Machine
   notify_message: Cycle in progress
@@ -225,7 +230,7 @@ avatar, `data_notification_color` sets the background and
 the app's theme background or white glyph, respectively.
 
 ```yaml
-action: script.notify_devices
+action: script.notify_mobile_app_devices
 data:
   notify_title: Laundry
   notify_message: The wash is done
@@ -255,7 +260,7 @@ channel to set its vibration pattern and notification LED color. The settings
 belong to the channel on each device, not to individual notifications:
 
 ```yaml
-action: script.notify_devices
+action: script.notify_mobile_app_devices
 data:
   notify_message: Someone is at the door
   data_channel: Doorbell alerts
@@ -298,7 +303,7 @@ Start with `data_progress_indeterminate: true` to show an animated bar while
 the percentage is unknown:
 
 ```yaml
-action: script.notify_devices
+action: script.notify_mobile_app_devices
 data:
   notify_title: File transfer
   notify_message: Preparing the file transfer
@@ -325,7 +330,7 @@ enter optional hex colors. The YAML field names and format are the same.
 This example sends 75%, or 45 out of 60 units:
 
 ```yaml
-action: script.notify_devices
+action: script.notify_mobile_app_devices
 data:
   notify_title: File transfer
   notify_message: Uploading the files
@@ -395,7 +400,7 @@ Android device; verify a selected iOS device still gets a normal notification.
 ### Example 1: Send a persistent notification, that the user can’t remove
 
 ```yaml
-service: script.notify_devices
+service: script.notify_mobile_app_devices
 data:
   notify_home_or_away: Both
   data_notification_icon: mdi:human-greeting-variant
@@ -411,7 +416,7 @@ data:
 ### Example 2: Send a clean_persistent notification, so the notification is removed
 
 ```yaml
-service: script.notify_devices
+service: script.notify_mobile_app_devices
 data:
   notify_home_or_away: Both
   data_tag: Use this tag when you need to remove it
@@ -422,7 +427,7 @@ data:
 ### Example 3: Send a persistent notification, that the user can’t remove, but automatically is removed
 
 ```yaml
-service: script.notify_devices
+service: script.notify_mobile_app_devices
 data:
   notify_home_or_away: Both
   data_notification_icon: mdi:human-greeting-variant
@@ -463,7 +468,7 @@ An `image.*` entity sends a still image to both platforms via
 * data_camera: <https://example.com/audio.mp3>
 
 ```yaml
-service: script.notify_devices
+service: script.notify_mobile_app_devices
 data:
   notify_home_or_away: Both
   data_notification_icon: mdi:cctv
@@ -478,7 +483,7 @@ data:
  Sends a Nest camera image file
 
 ```yaml
-service: script.notify_devices
+service: script.notify_mobile_app_devices
 data:
   notify_home_or_away: Both
   data_notification_icon: mdi:cctv
@@ -496,7 +501,7 @@ app displays and downloads the media. Options are independent and omitted by
 default. Android ignores these settings and still uses `data_camera`.
 
 ```yaml
-action: script.notify_devices
+action: script.notify_mobile_app_devices
 data:
   notify_devices: ["<ios_test_device_id>", "<android_test_device_id>"]
   notify_message: Latest package image
@@ -532,7 +537,7 @@ Actionable notifications are a unique type of notification as they allow the use
 
 Read the [actionable notifications documentation](https://companion.home-assistant.io/docs/notifications/actionable-notifications#building-actionable-notifications).
 
-In the visual editor for `script.notify_devices`, use **Custom Actions** to
+In the visual editor for `script.notify_mobile_app_devices`, use **Custom Actions** to
 add, edit, remove, or reorder notification buttons. Enter an **Action ID** and
 **Button title** for each row. Choose `URI`, `CALL`, `OPEN`, or `REPLY` from
 the dropdown, or type a custom action ID. Leave optional fields unset if you
@@ -551,7 +556,7 @@ as shown below.
 **This script filters the actions per device. This means you can send information to Android and iOS device simultaneously 🙂 .**
 
 ```yaml
-service: script.notify_devices
+service: script.notify_mobile_app_devices
 data:
   notify_home_or_away: Both
   data_notification_icon: mdi:gesture-tap-button
@@ -597,7 +602,7 @@ If the Shortcut already has a specific scene selected with **Activate scene**,
 the scene is configured on the iPhone. No inputs are needed in the notification:
 
 ```yaml
-action: script.notify_devices
+action: script.notify_mobile_app_devices
 data:
   notify_home_or_away: Both
   notify_title: Evening routine
@@ -617,7 +622,7 @@ read. Every value must be a string. Here the caller passes a room label and a
 scene entity ID:
 
 ```yaml
-action: script.notify_devices
+action: script.notify_mobile_app_devices
 data:
   notify_home_or_away: Both
   notify_title: Choose a scene
@@ -670,7 +675,7 @@ Android and iOS should receive it. Add it under `android` or `ios` when it is
 for only one platform:
 
 ```yaml
-action: script.notify_devices
+action: script.notify_mobile_app_devices
 data:
   notify_title: Advanced payload
   notify_message: Future notification option

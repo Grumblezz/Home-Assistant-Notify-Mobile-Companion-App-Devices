@@ -14,7 +14,7 @@ filtering, input validation, and Live Update behavior.
 
 ## Safety and setup
 
-Use a test Home Assistant instance where `script.notify_devices` is based on
+Use a test Home Assistant instance where `script.notify_mobile_app_devices` is based on
 the blueprint under test. Paste one file at a time into **Developer Tools >
 Actions > YAML mode**. Keep the action unchanged and replace
 `REPLACE_WITH_ANDROID_DEVICE_ID` and `REPLACE_WITH_IOS_DEVICE_ID` with explicit
@@ -24,14 +24,14 @@ cases with unresolved placeholders.
 
 ## Test cases
 
-| Case | YAML example | Expected behavior |
-| --- | --- | --- |
-| 01 - Start at 0% | [`01-start-styled-progress.yaml`](01-start-styled-progress.yaml) | Android shows two segments, a milestone at 20, and start, end, and tracker icons. The trace has `progress: 0` and `progress_max: 60`. |
-| 02 - Advance to 75% | [`02-update-styled-progress.yaml`](02-update-styled-progress.yaml) | The same notification advances to 45 of 60 units. The trace has `progress: 45`, `progress_max: 60`, and the same styling. |
-| 03 - Complete at 100% | [`03-complete-styled-progress.yaml`](03-complete-styled-progress.yaml) | The same bar fills completely; the trace has `progress: 60` and `progress_max: 60`. |
-| 04 - Remove the bar | [`04-remove-progress.yaml`](04-remove-progress.yaml) | The trace has `progress: -1` without other progress keys. The bar disappears and the notification stays visible. |
-| 05 - Reject progress above 100% | [`05-reject-out-of-range-progress.yaml`](05-reject-out-of-range-progress.yaml) | Validation rejects percentage 101 before any notify action. |
-| 06 - Reject conflicting modes | [`06-reject-conflicting-progress.yaml`](06-reject-conflicting-progress.yaml) | Validation rejects styled progress combined with indeterminate mode before any notify action. |
+| Case                            | YAML example                                                                   | Expected behavior                                                                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 01 - Start at 0%                | [`01-start-styled-progress.yaml`](01-start-styled-progress.yaml)               | Android shows two segments, a milestone at 20, and start, end, and tracker icons. The trace has `progress: 0` and `progress_max: 60`. |
+| 02 - Advance to 75%             | [`02-update-styled-progress.yaml`](02-update-styled-progress.yaml)             | The same notification advances to 45 of 60 units. The trace has `progress: 45`, `progress_max: 60`, and the same styling.             |
+| 03 - Complete at 100%           | [`03-complete-styled-progress.yaml`](03-complete-styled-progress.yaml)         | The same bar fills completely; the trace has `progress: 60` and `progress_max: 60`.                                                   |
+| 04 - Remove the bar             | [`04-remove-progress.yaml`](04-remove-progress.yaml)                           | The trace has `progress: -1` without other progress keys. The bar disappears and the notification stays visible.                      |
+| 05 - Reject progress above 100% | [`05-reject-out-of-range-progress.yaml`](05-reject-out-of-range-progress.yaml) | Validation rejects percentage 101 before any notify action.                                                                           |
+| 06 - Reject conflicting modes   | [`06-reject-conflicting-progress.yaml`](06-reject-conflicting-progress.yaml)   | Validation rejects styled progress combined with indeterminate mode before any notify action.                                         |
 
 ### Run notes
 

@@ -17,7 +17,7 @@ platform filtering, and clear behavior.
 
 Create an isolated test script from the feature blueprint using a separate
 blueprint path and script entity. Do not overwrite your production script.
-The examples use `script.notify_devices_issue_38`; replace it if needed.
+The examples use `script.notify_mobile_app_devices_issue_38`; replace it if needed.
 
 Copy one YAML file at a time into **Developer Tools > Actions > YAML mode**.
 Replace `REPLACE_WITH_ANDROID_DEVICE_ID` and `REPLACE_WITH_IOS_DEVICE_ID` with
@@ -28,18 +28,18 @@ Android entry and treat platform filtering as untested on a real device.
 
 ## Test cases
 
-| Case | YAML example | Expected behavior |
-| --- | --- | --- |
-| 01 - Styled countdown | [`01-styled-countdown.yaml`](01-styled-countdown.yaml) | iOS gets all five styling keys with numeric score `0.5`; Android gets none. Check the dark background, white text, and green countdown bar on the Lock Screen. |
-| 02 - Decreasing update | [`02-decreasing-update.yaml`](02-decreasing-update.yaml) | The same tag updates in place; the bar drains, and the iOS trace shows `decreasing` and numeric zero. Android gets no styling keys. |
-| 03 - Default direction | [`03-default-direction.yaml`](03-default-direction.yaml) | The iOS trace omits the three color keys and direction key; the bar drains by default. The washer score returns to `0.5`. |
-| 04 - Second activity | [`04-second-activity.yaml`](04-second-activity.yaml) | If beta scoring is supported, the kitchen timer starts at `0.2`, below the washer at `0.5`. Check priority on the Lock Screen and supported Dynamic Island. |
-| 05 - Raise priority | [`05-raise-priority.yaml`](05-raise-priority.yaml) | The kitchen timer updates in place at `1` and takes priority. Skip cases 04-05 if beta relevance scoring is unavailable. |
-| 06 - Ordinary notification | [`06-ordinary-notification.yaml`](06-ordinary-notification.yaml) | Both devices receive an ordinary notification without any of the five styling keys. |
-| 07 - Invalid input | [`07-invalid-input.yaml`](07-invalid-input.yaml) | Rejects an invalid direction before delivery. Then test score `1.1` and expect a relevance-score validation error. |
-| 08 - Clear washer | [`08-clear.yaml`](08-clear.yaml) | Clears the washer activity using its original tag without styling keys. |
-| 09 - Clear kitchen | [`09-clear-kitchen.yaml`](09-clear-kitchen.yaml) | Clears the kitchen activity created for the ordering test. |
-| 10 - Clear ordinary notification | [`10-clear-ordinary.yaml`](10-clear-ordinary.yaml) | Dismisses the ordinary test notification on both devices. |
+| Case                             | YAML example                                                     | Expected behavior                                                                                                                                              |
+| -------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01 - Styled countdown            | [`01-styled-countdown.yaml`](01-styled-countdown.yaml)           | iOS gets all five styling keys with numeric score `0.5`; Android gets none. Check the dark background, white text, and green countdown bar on the Lock Screen. |
+| 02 - Decreasing update           | [`02-decreasing-update.yaml`](02-decreasing-update.yaml)         | The same tag updates in place; the bar drains, and the iOS trace shows `decreasing` and numeric zero. Android gets no styling keys.                            |
+| 03 - Default direction           | [`03-default-direction.yaml`](03-default-direction.yaml)         | The iOS trace omits the three color keys and direction key; the bar drains by default. The washer score returns to `0.5`.                                      |
+| 04 - Second activity             | [`04-second-activity.yaml`](04-second-activity.yaml)             | If beta scoring is supported, the kitchen timer starts at `0.2`, below the washer at `0.5`. Check priority on the Lock Screen and supported Dynamic Island.    |
+| 05 - Raise priority              | [`05-raise-priority.yaml`](05-raise-priority.yaml)               | The kitchen timer updates in place at `1` and takes priority. Skip cases 04-05 if beta relevance scoring is unavailable.                                       |
+| 06 - Ordinary notification       | [`06-ordinary-notification.yaml`](06-ordinary-notification.yaml) | Both devices receive an ordinary notification without any of the five styling keys.                                                                            |
+| 07 - Invalid input               | [`07-invalid-input.yaml`](07-invalid-input.yaml)                 | Rejects an invalid direction before delivery. Then test score `1.1` and expect a relevance-score validation error.                                             |
+| 08 - Clear washer                | [`08-clear.yaml`](08-clear.yaml)                                 | Clears the washer activity using its original tag without styling keys.                                                                                        |
+| 09 - Clear kitchen               | [`09-clear-kitchen.yaml`](09-clear-kitchen.yaml)                 | Clears the kitchen activity created for the ordering test.                                                                                                     |
+| 10 - Clear ordinary notification | [`10-clear-ordinary.yaml`](10-clear-ordinary.yaml)               | Dismisses the ordinary test notification on both devices.                                                                                                      |
 
 ### Run notes
 
