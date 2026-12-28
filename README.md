@@ -48,6 +48,18 @@ This blueprint requires Home Assistant Core 2026.7.0 or later.
 See [Frequently asked questions](./FAQ.md) for setup, targeting, delivery
 troubleshooting, platform limitations, templates, and notification throttling.
 
+## Release and dependency maintenance
+
+Releases use the date-based tag format `YYYY.MM.DD`, matching the
+`**Version: YYYY.MM.DD**` value displayed in `notify_devices.yaml`. A tag publish
+is allowed only when that tag exactly matches the blueprint version. The release
+workflow runs formatting, linting, Python tests, and offline payload checks before
+creating a GitHub Release with categorized commit notes.
+
+Dependabot checks `pyproject.toml` and `uv.lock` weekly and opens pull requests
+for dependency updates. Ordinary pushes and pull requests do not create releases;
+only a matching version tag triggers release publication.
+
 ## Usefull examples
 
 ### Person and direct-device targeting
