@@ -1,6 +1,6 @@
 # Expected: send clear_notification for test-live-update.
 # This is a clear command, so no new banner is expected.
-action: script.notify_devices
+action: script.notify_mobile_app_devices
 data:
   notify_devices:
     - REPLACE_WITH_ANDROID_DEVICE_ID

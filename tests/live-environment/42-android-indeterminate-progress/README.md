@@ -15,7 +15,7 @@ validation, and Live Update behavior, including iOS filtering.
 ## Safety and setup
 
 Create an isolated script from the feature blueprint on Home Assistant Core
-2026.7.0 or later. The examples use `script.notify_devices_issue_42`; replace
+2026.7.0 or later. The examples use `script.notify_mobile_app_devices_issue_42`; replace
 it if your test script has another name. Do not overwrite a production script.
 
 Paste one action at a time into **Developer Tools > Actions > YAML mode**.
@@ -27,12 +27,12 @@ placeholders.
 
 ## Test cases
 
-| Case | YAML example | Expected behavior |
-| --- | --- | --- |
-| 01 - Start indeterminate | [`01-start-indeterminate.yaml`](01-start-indeterminate.yaml) | Android gets `progress: 0` and `progress_indeterminate: true` without `progress_max`; the bar animates without a percentage. |
-| 02 - Switch to 50% | [`02-update-percentage.yaml`](02-update-percentage.yaml) | Android gets `progress: 50` and `progress_max: 100` without `progress_indeterminate`; the same notification shows a half-filled bar. |
-| 03 - Remove the bar | [`03-remove-progress.yaml`](03-remove-progress.yaml) | Android gets `progress: -1` without other progress keys; the bar disappears and the completion notification remains. |
-| 04 - Reject conflicting modes | [`04-conflicting-progress.yaml`](04-conflicting-progress.yaml) | Rejects `data_progress_indeterminate` combined with `data_progress` or `data_progress_remove` before any notify action. |
+| Case                          | YAML example                                                   | Expected behavior                                                                                                                    |
+| ----------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 01 - Start indeterminate      | [`01-start-indeterminate.yaml`](01-start-indeterminate.yaml)   | Android gets `progress: 0` and `progress_indeterminate: true` without `progress_max`; the bar animates without a percentage.         |
+| 02 - Switch to 50%            | [`02-update-percentage.yaml`](02-update-percentage.yaml)       | Android gets `progress: 50` and `progress_max: 100` without `progress_indeterminate`; the same notification shows a half-filled bar. |
+| 03 - Remove the bar           | [`03-remove-progress.yaml`](03-remove-progress.yaml)           | Android gets `progress: -1` without other progress keys; the bar disappears and the completion notification remains.                 |
+| 04 - Reject conflicting modes | [`04-conflicting-progress.yaml`](04-conflicting-progress.yaml) | Rejects `data_progress_indeterminate` combined with `data_progress` or `data_progress_remove` before any notify action.              |
 
 ### Run notes
 

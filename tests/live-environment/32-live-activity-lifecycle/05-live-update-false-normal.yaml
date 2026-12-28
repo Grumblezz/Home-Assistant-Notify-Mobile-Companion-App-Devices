@@ -1,5 +1,5 @@
 # Expected: emit live_update false and receive the normal notification payload.
-action: script.notify_devices
+action: script.notify_mobile_app_devices
 data:
   notify_devices:
     - REPLACE_WITH_ANDROID_DEVICE_ID

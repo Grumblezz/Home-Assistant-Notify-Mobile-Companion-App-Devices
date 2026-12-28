@@ -16,7 +16,7 @@ Activity filtering, same-tag updates, and clear behavior.
 ## Safety and setup
 
 Create an isolated script from the feature blueprint. The examples use
-`script.notify_devices_issue_40`; replace it if your test script has another
+`script.notify_mobile_app_devices_issue_40`; replace it if your test script has another
 name. Do not overwrite a production script.
 
 Copy one YAML file at a time into **Developer Tools > Actions > YAML mode**.
@@ -30,16 +30,16 @@ Home Assistant config directory. A reachable HTTPS image URL also works.
 
 ## Test cases
 
-| Case | YAML example | Expected behavior |
-| --- | --- | --- |
-| 01 - Android baseline | [`01-standard-baseline.yaml`](01-standard-baseline.yaml) | Android receives `notification_icon: mdi:washing-machine` and `color: "#03a9f4"`. iOS gets no icon keys. |
-| 02 - iOS MDI sender | [`02-ios-mdi-sender.yaml`](02-ios-mdi-sender.yaml) | iOS uses the title as sender and an MDI avatar; Android gets its MDI icon and tint without `notification_icon_color`. Removing `notify_title` should still send a standard iOS alert without icon keys. |
-| 03 - URL icon | [`03-url-icon.yaml`](03-url-icon.yaml) | Android shows the URL icon and retains its MDI status-bar icon. iOS uses the URL as sender avatar and gets `icon_url` without the Android icon keys. |
-| 04 - URL icon with attachment | [`04-url-icon-with-attachment.yaml`](04-url-icon-with-attachment.yaml) | Android receives both `icon_url` and `image`, with the attachment taking precedence. iOS gets the URL sender avatar and a separate attachment. |
-| 05 - Live start | [`05-live-start.yaml`](05-live-start.yaml) | iOS shows the gold washer glyph on a purple card; Android uses the MDI icon with `color` as its tint, not a card background. |
-| 06 - Same-tag update | [`06-live-update.yaml`](06-live-update.yaml) | The same tag updates with a green MDI icon. iOS gets `notification_icon_color`; Android gets `color`. Neither live payload includes the supplied `icon_url`. |
-| 07 - Clear Live Activity | [`07-clear-live.yaml`](07-clear-live.yaml) | Sends `clear_notification` using the exact live tag and no icon fields. |
-| 08 - Clear standard alert | [`08-clear-standard.yaml`](08-clear-standard.yaml) | Clears the standard test tag. Dismiss any earlier alert that remains. |
+| Case                          | YAML example                                                           | Expected behavior                                                                                                                                                                                       |
+| ----------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01 - Android baseline         | [`01-standard-baseline.yaml`](01-standard-baseline.yaml)               | Android receives `notification_icon: mdi:washing-machine` and `color: "#03a9f4"`. iOS gets no icon keys.                                                                                                |
+| 02 - iOS MDI sender           | [`02-ios-mdi-sender.yaml`](02-ios-mdi-sender.yaml)                     | iOS uses the title as sender and an MDI avatar; Android gets its MDI icon and tint without `notification_icon_color`. Removing `notify_title` should still send a standard iOS alert without icon keys. |
+| 03 - URL icon                 | [`03-url-icon.yaml`](03-url-icon.yaml)                                 | Android shows the URL icon and retains its MDI status-bar icon. iOS uses the URL as sender avatar and gets `icon_url` without the Android icon keys.                                                    |
+| 04 - URL icon with attachment | [`04-url-icon-with-attachment.yaml`](04-url-icon-with-attachment.yaml) | Android receives both `icon_url` and `image`, with the attachment taking precedence. iOS gets the URL sender avatar and a separate attachment.                                                          |
+| 05 - Live start               | [`05-live-start.yaml`](05-live-start.yaml)                             | iOS shows the gold washer glyph on a purple card; Android uses the MDI icon with `color` as its tint, not a card background.                                                                            |
+| 06 - Same-tag update          | [`06-live-update.yaml`](06-live-update.yaml)                           | The same tag updates with a green MDI icon. iOS gets `notification_icon_color`; Android gets `color`. Neither live payload includes the supplied `icon_url`.                                            |
+| 07 - Clear Live Activity      | [`07-clear-live.yaml`](07-clear-live.yaml)                             | Sends `clear_notification` using the exact live tag and no icon fields.                                                                                                                                 |
+| 08 - Clear standard alert     | [`08-clear-standard.yaml`](08-clear-standard.yaml)                     | Clears the standard test tag. Dismiss any earlier alert that remains.                                                                                                                                   |
 
 ### Run notes
 

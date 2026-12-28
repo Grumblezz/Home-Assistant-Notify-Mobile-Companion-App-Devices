@@ -25,20 +25,20 @@ add direct targets to those cases or use them outside the isolated test setup.
 
 Load the exact branch version of `notify_devices.yaml` as a separate blueprint
 under a different name. Create a throwaway script such as
-`script.notify_devices_person_test`; do not replace the live production script.
+`script.notify_mobile_app_devices_person_test`; do not replace the live production script.
 Run the editor and trace checks first. No live notification should be sent during
 an isolated editor-only check.
 
 ## Test cases
 
-| Case | YAML example | Expected behavior |
-| --- | --- | --- |
-| 01 - Person only | [`01-person-only.yaml`](01-person-only.yaml) | The selected person's registered Mobile App devices receive the notification; other trackers are ignored. |
-| 02 - Direct devices only | [`02-direct-only.yaml`](02-direct-only.yaml) | Direct-device behavior is unchanged when `notify_people` is omitted. |
-| 03 - Mixed and deduplicated | [`03-mixed-and-deduplicated.yaml`](03-mixed-and-deduplicated.yaml) | Person-derived and direct devices are merged and deduplicated. |
-| 04 - Empty or stale selection | [`04-empty-or-stale-selection.yaml`](04-empty-or-stale-selection.yaml) | Unknown people, people without Mobile App trackers, and stale trackers add no recipients or notify call. |
-| 05 - Exclusion | [`05-excluded-person-device.yaml`](05-excluded-person-device.yaml) | An excluded direct or person-derived device is removed from the merged recipient list. |
-| 06 - Zone and home/away filters | [`06-zone-and-home-away.yaml`](06-zone-and-home-away.yaml) | Zone inclusion is intersected with the merged list before Home/Away or Prefer Home filtering. |
+| Case                            | YAML example                                                           | Expected behavior                                                                                         |
+| ------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| 01 - Person only                | [`01-person-only.yaml`](01-person-only.yaml)                           | The selected person's registered Mobile App devices receive the notification; other trackers are ignored. |
+| 02 - Direct devices only        | [`02-direct-only.yaml`](02-direct-only.yaml)                           | Direct-device behavior is unchanged when `notify_people` is omitted.                                      |
+| 03 - Mixed and deduplicated     | [`03-mixed-and-deduplicated.yaml`](03-mixed-and-deduplicated.yaml)     | Person-derived and direct devices are merged and deduplicated.                                            |
+| 04 - Empty or stale selection   | [`04-empty-or-stale-selection.yaml`](04-empty-or-stale-selection.yaml) | Unknown people, people without Mobile App trackers, and stale trackers add no recipients or notify call.  |
+| 05 - Exclusion                  | [`05-excluded-person-device.yaml`](05-excluded-person-device.yaml)     | An excluded direct or person-derived device is removed from the merged recipient list.                    |
+| 06 - Zone and home/away filters | [`06-zone-and-home-away.yaml`](06-zone-and-home-away.yaml)             | Zone inclusion is intersected with the merged list before Home/Away or Prefer Home filtering.             |
 
 ### Target setup notes
 

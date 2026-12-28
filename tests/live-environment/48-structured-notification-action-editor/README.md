@@ -22,17 +22,17 @@ with unresolved placeholders. The editor-only round-trip case must not be run.
 
 ## Test cases
 
-| Case | YAML example | Expected behavior |
-| --- | --- | --- |
-| Editor round-trip | [`01-mixed-actions.yaml`](01-mixed-actions.yaml) | The visual editor preserves ordered actions, button titles, nested `x_test_metadata`, and YAML-only progress-style mappings. Do not execute this editor-only check. |
+| Case                                      | YAML example                                     | Expected behavior                                                                                                                                                                                                            |
+| ----------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Editor round-trip                         | [`01-mixed-actions.yaml`](01-mixed-actions.yaml) | The visual editor preserves ordered actions, button titles, nested `x_test_metadata`, and YAML-only progress-style mappings. Do not execute this editor-only check.                                                          |
 | 01 - Shared and platform-specific actions | [`01-mixed-actions.yaml`](01-mixed-actions.yaml) | Android gets **Open dashboard**, **Acknowledge**, and **Android notification history**; iOS gets **Open dashboard**, **Acknowledge**, and **Open iOS web page**. Check paths and the `mobile_app_notification_action` event. |
-| 02 - Reply action | [`02-reply-action.yaml`](02-reply-action.yaml) | Both platforms prompt for text and report `reply_text`; iOS uses the supplied placeholder, submit title, and supported SF Symbols icon. |
-| 03 - No actions | [`03-no-actions.yaml`](03-no-actions.yaml) | Neither payload includes `actions`. Repeating with `data_actions: []` has the same result. |
+| 02 - Reply action                         | [`02-reply-action.yaml`](02-reply-action.yaml)   | Both platforms prompt for text and report `reply_text`; iOS uses the supplied placeholder, submit title, and supported SF Symbols icon.                                                                                      |
+| 03 - No actions                           | [`03-no-actions.yaml`](03-no-actions.yaml)       | Neither payload includes `actions`. Repeating with `data_actions: []` has the same result.                                                                                                                                   |
 
 ### Editor-only procedure
 
 Use a fresh test instance with the branch blueprint and a throwaway script
-named `Notify Devices` (`script.notify_devices`). Do not replace the production
+named `Notify Devices` (`script.notify_mobile_app_devices`). Do not replace the production
 blueprint or script. Create a second throwaway script and add case 01 to its
 sequence in YAML mode. If the editor flags the placeholder IDs, remove
 `notify_devices` for this save-only check.
